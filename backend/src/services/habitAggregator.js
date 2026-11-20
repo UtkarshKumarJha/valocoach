@@ -228,6 +228,27 @@ function getPercentile(sortedArr, p) {
 
 const SPACING_ROLES = ['Initiator', 'Controller'];
 const MAX_CUES_PER_HABIT = 3;
+// shortcut: caps map points per habit to keep the report small; page through them if players want every one
+const MAX_MOMENTS_PER_HABIT = 60;
+
+/** Where the player stood at a situation (death spot if they died in that kill, else their snapshot) and whether it was their death or kill. */
+function momentPosition(roundKills, sit, puuid, riotIdLower) {
+  const t = sit.evidence?.elapsedSec;
+  if (t == null || !roundKills?.length) return null;
+  let k = null, best = Infinity;
+  for (const e of roundKills) {
+    const d = Math.abs(Number(e.kill_time_in_round || 0) - t * 1000);
+    if (d < best) { best = d; k = e; }
+  }
+  if (!k || best > 1000) return null;
+  const isMe = (pu, name) => (puuid && pu === puuid) || (name && name.toLowerCase() === riotIdLower);
+  const died = isMe(k.victim_puuid, k.victim_display_name);
+  const loc = died
+    ? k.victim_death_location
+    : (k.player_locations_on_kill || []).find(p => isMe(p.player_puuid, p.player_display_name))?.location;
+  if (!loc || loc.x == null || loc.y == null) return null;
+  return { x: loc.x, y: loc.y, outcome: died ? 'death' : isMe(k.killer_puuid, k.killer_display_name) ? 'kill' : null };
+}
 
 /** What a player needs to find a match in their in-game replay list: date, map, agent, score from their side. */
 function getMatchMeta(m, puuid, riotId, team) {
@@ -465,7 +486,7 @@ function aggregateHabits(matches, playerRiotId, playerPuuid) {
     }
 
     for (const [cellKey, c] of Object.entries(res.cells)) {
-      const a = agg[cellKey] || (agg[cellKey] = { role: c.role, side: c.side, tag: c.tag, n: 0, k: 0, oppMatches: new Set(), matchesSeen: new Set(), exampleRounds: [] });
+      const a = agg[cellKey] || (agg[cellKey] = { role: c.role, side: c.side, tag: c.tag, n: 0, k: 0, oppMatches: new Set(), matchesSeen: new Set(), exampleRounds: [], moments: [] });
       a.n += c.n;
       a.k += c.k;
       if (c.n > 0) a.oppMatches.add(res.matchId);
@@ -476,8 +497,12 @@ function aggregateHabits(matches, playerRiotId, playerPuuid) {
     // never a flaw the role doesn't own. Match meta lets the player find the game in their replay list.
     if (!usedCueRoundsByMatch.has(res.matchId)) usedCueRoundsByMatch.set(res.matchId, new Set());
     const usedRounds = usedCueRoundsByMatch.get(res.matchId);
+    const killsByRound = groupKillsByRound(m.kill_events || m.kills || []);
+    const riotIdLower = (playerRiotId || '').toLowerCase();
     for (const { sit, roundNum, side } of res.hits) {
       const a = agg[`${role}_${side}_${sit.tag}`];
+      const pos = a.moments.length < MAX_MOMENTS_PER_HABIT && momentPosition(killsByRound.get(roundNum), sit, playerPuuid, riotIdLower);
+      if (pos) a.moments.push({ ...meta, round: roundNum, side, clockTime: sit.clockDisplay, ...pos });
       const eligible = sit.polarity !== 'flaw' || isFlawForRole(sit.tag, role, side);
       const matchUsed = a.exampleRounds.some(c => c.matchId === res.matchId);
       if (eligible && a.exampleRounds.length < MAX_CUES_PER_HABIT && !matchUsed && !usedRounds.has(roundNum)) {
@@ -544,7 +569,8 @@ function aggregateHabits(matches, playerRiotId, playerPuuid) {
       },
       peerComparison: peerInfo.has_baseline ? `vs ${role} ${side} peers: ${peerP0Pct}%` : '',
       narrative: '',
-      exampleCues: a.exampleRounds
+      exampleCues: a.exampleRounds,
+      moments: a.moments // map points (where you stood) for every occurrence, up to MAX_MOMENTS_PER_HABIT
     };
     habitObj.narrative = meta.template(habitObj);
     classifiedHabits.push(habitObj);
@@ -658,6 +684,7 @@ function rebuildArchetypeHonest(habits, numMatches) {
 }
 
 module.exports = {
+  momentPosition,
   aggregateHabits,
   tallyPlayerMatch,
   computeWilsonCI,

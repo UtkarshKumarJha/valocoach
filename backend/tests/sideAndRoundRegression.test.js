@@ -188,3 +188,31 @@ describe('v4 adapter keeps the utility-related signals the labeler shows', () =>
     falls.forEach(k => expect(k.damage_weapon_name).toBe('Fall'));
   });
 });
+
+describe('habit moments: where the player stood', () => {
+  const { momentPosition } = require('../src/services/habitAggregator');
+  const kills = [
+    { kill_time_in_round: 20000, victim_puuid: 'me', victim_death_location: { x: 100, y: 200 }, player_locations_on_kill: [] },
+    { kill_time_in_round: 30000, victim_puuid: 'ally', victim_death_location: { x: 9, y: 9 },
+      player_locations_on_kill: [{ player_puuid: 'me', location: { x: 300, y: 400 } }] }
+  ];
+  test('own death uses the death spot, other kills use the snapshot', () => {
+    expect(momentPosition(kills, { evidence: { elapsedSec: 20 } }, 'me', '')).toEqual({ x: 100, y: 200, outcome: 'death' });
+    expect(momentPosition(kills, { evidence: { elapsedSec: 30.0004 } }, 'me', '')).toEqual({ x: 300, y: 400, outcome: null });
+  });
+  test('own kill is marked as a kill', () => {
+    const k = [{ kill_time_in_round: 5000, killer_puuid: 'me', victim_puuid: 'x', player_locations_on_kill: [{ player_puuid: 'me', location: { x: 1, y: 2 } }] }];
+    expect(momentPosition(k, { evidence: { elapsedSec: 5 } }, 'me', '')).toEqual({ x: 1, y: 2, outcome: 'kill' });
+  });
+  test('no matching kill or no time gives no point', () => {
+    expect(momentPosition(kills, { evidence: { elapsedSec: 50 } }, 'me', '')).toBeNull();
+    expect(momentPosition(kills, { evidence: {} }, 'me', '')).toBeNull();
+  });
+  test('aggregated habits carry moments with map and position', () => {
+    const r = aggregateHabits(fixtures, fixtures[0].all_players?.[0]?.puuid, null);
+    for (const h of r.habits) for (const mo of h.moments || []) {
+      expect(typeof mo.x).toBe('number');
+      expect(typeof mo.round).toBe('number');
+    }
+  });
+});

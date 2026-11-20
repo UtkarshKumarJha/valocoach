@@ -874,6 +874,7 @@ function detectRoundSituations({
                 killerDistMeters: Number(killerDistMeters.toFixed(1)),
                 angleToKillerDeg,
                 tradedWithin5s: true,
+                elapsedSec: Number(k.kill_time_in_round || 0) / 1000,
                 allyVictim: k.victim_display_name,
                 killerEliminated: k.killer_display_name
               },
@@ -893,6 +894,7 @@ function detectRoundSituations({
                 killerDistMeters: Number(killerDistMeters.toFixed(1)),
                 angleToKillerDeg,
                 tradedWithin5s: false,
+                elapsedSec: Number(k.kill_time_in_round || 0) / 1000,
                 allyVictim: k.victim_display_name,
                 killerEscaped: k.killer_display_name
               },

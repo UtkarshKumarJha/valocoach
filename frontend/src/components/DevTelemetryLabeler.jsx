@@ -68,8 +68,8 @@ function Radar({ snapshot, mapName }) {
   const [failedSrc, setFailedSrc] = useState(null); // a broken image URL or CDN hiccup must show, not leave a black map
   const key = (mapName || '').toLowerCase();
   const cfg = MAP_CONFIG[key];
-  if (!snapshot) return <div className="aspect-square grid place-items-center text-gray-400">No positions were recorded at this moment.</div>;
-  if (!cfg) return <div className="aspect-square grid place-items-center text-gray-400 text-center p-6">Map "{mapName}" is not calibrated yet, so positions can't be drawn.</div>;
+  if (!snapshot) return <div className="aspect-square grid place-items-center text-muted">No positions were recorded at this moment.</div>;
+  if (!cfg) return <div className="aspect-square grid place-items-center text-muted text-center p-6">Map "{mapName}" is not calibrated yet, so positions can't be drawn.</div>;
 
   const pos = loc => (loc ? worldToMiniMap(loc.x, loc.y, key) : null);
   const killer = snapshot.allPlayers.find(p => p.isKiller);
@@ -78,7 +78,7 @@ function Radar({ snapshot, mapName }) {
   const vPos = pos(victim?.location);
 
   return (
-    <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-black/60 border border-white/10">
+    <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-black/60 border border-line">
       <img src={cfg.icon} alt={`${cfg.name} minimap`} onError={() => setFailedSrc(cfg.icon)} className="absolute inset-0 w-full h-full object-contain opacity-70" />
       {failedSrc === cfg.icon && <div className="absolute top-2 left-2 right-2 text-secondary text-amber-300 bg-black/70 rounded px-2 py-1">The {cfg.name} map image didn't load. Positions are still correct; reload to retry.</div>}
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -134,17 +134,17 @@ function SeedForm({ onAdded }) {
   };
   return (
     <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
-      <input value={riotId} onChange={e => setRiotId(e.target.value)} placeholder="Name#Tag" className="bg-black/40 border border-white/15 rounded-lg px-3 py-2 w-44" />
-      <select value={region} onChange={e => setRegion(e.target.value)} className="bg-black/40 border border-white/15 rounded-lg px-2 py-2">
+      <input value={riotId} onChange={e => setRiotId(e.target.value)} placeholder="Name#Tag" className="bg-ink/70 border border-line rounded-lg px-3 py-2 w-44" />
+      <select value={region} onChange={e => setRegion(e.target.value)} className="bg-ink/70 border border-line rounded-lg px-2 py-2">
         {REGIONS.map(r => <option key={r} value={r}>{r.toUpperCase()}</option>)}
       </select>
-      <select value={source} onChange={e => setSource(e.target.value)} className="bg-black/40 border border-white/15 rounded-lg px-2 py-2">
+      <select value={source} onChange={e => setSource(e.target.value)} className="bg-ink/70 border border-line rounded-lg px-2 py-2">
         <option value="friend">Friend</option>
         <option value="pro">Pro</option>
         <option value="owner">Me</option>
       </select>
-      <button className="bg-white/10 hover:bg-white/20 rounded-lg px-3 py-2 flex items-center gap-1.5"><UserPlus className="w-4 h-4" />Add account</button>
-      {msg && <span className="text-gray-300">{msg}</span>}
+      <button className="bg-line/60 hover:bg-line rounded-lg px-3 py-2 flex items-center gap-1.5"><UserPlus className="w-4 h-4" />Add account</button>
+      {msg && <span className="text-fg/85">{msg}</span>}
     </form>
   );
 }
@@ -279,13 +279,13 @@ export default function DevTelemetryLabeler() {
       loadNext();
     };
     return (
-      <div className="max-w-md mx-auto mt-24 p-6 rounded-2xl bg-gray-900/80 border border-white/10 text-body space-y-4">
+      <div className="max-w-md mx-auto mt-24 p-6 rounded-2xl bg-panel border border-line text-body space-y-4">
         <h1 className="text-title font-bold">Round Labeler</h1>
-        <p className="text-gray-300">Enter a name so your labels are counted separately from your friends'.</p>
+        <p className="text-fg/85">Enter a name so your labels are counted separately from your friends'.</p>
         {needInvite && <p className="text-amber-300">That invite code didn't work. Ask the owner for the current one.</p>}
         <form onSubmit={start} className="space-y-2">
-          {!rater && <input autoFocus value={nameDraft} onChange={e => setNameDraft(e.target.value)} placeholder="Your name" className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2" />}
-          <input value={inviteDraft} onChange={e => setInviteDraft(e.target.value)} placeholder="Invite code (hosted site only)" className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2" />
+          {!rater && <input autoFocus value={nameDraft} onChange={e => setNameDraft(e.target.value)} placeholder="Your name" className="w-full bg-ink/70 border border-line rounded-lg px-3 py-2" />}
+          <input value={inviteDraft} onChange={e => setInviteDraft(e.target.value)} placeholder="Invite code (hosted site only)" className="w-full bg-ink/70 border border-line rounded-lg px-3 py-2" />
           <button className="w-full bg-cyan-500/80 hover:bg-cyan-500 text-black font-semibold rounded-lg px-4 py-2">Start</button>
         </form>
       </div>
@@ -298,33 +298,33 @@ export default function DevTelemetryLabeler() {
   const buckets = Object.keys(status?.pool?.readyByBucket || {}).sort();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-4 text-body text-gray-100 space-y-4">
+    <div className="max-w-7xl mx-auto px-4 py-4 text-body text-fg space-y-4">
       {/* Top bar */}
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-section font-bold mr-auto">Round Labeler</h1>
-        <span className="text-gray-300">You: <b className="text-white tabular-nums">{myTotal}</b> ({sessionCount} this session)</span>
-        <span className="text-gray-300">Team: <b className="text-white tabular-nums">{status?.labels?.total ?? '…'}</b></span>
-        <span className="text-gray-300">Ready: <b className="text-white tabular-nums">{status?.pool?.roundsReady ?? '…'}</b> from {status?.pool?.matches ?? '…'} matches</span>
-        <span className={status?.crawler?.running ? 'text-emerald-400' : 'text-gray-400'}>
+        <span className="text-fg/85">You: <b className="text-fg tabular-nums">{myTotal}</b> ({sessionCount} this session)</span>
+        <span className="text-fg/85">Team: <b className="text-fg tabular-nums">{status?.labels?.total ?? '…'}</b></span>
+        <span className="text-fg/85">Ready: <b className="text-fg tabular-nums">{status?.pool?.roundsReady ?? '…'}</b> from {status?.pool?.matches ?? '…'} matches</span>
+        <span className={status?.crawler?.running ? 'text-emerald-400' : 'text-muted'}>
           {status?.crawler?.running ? 'Fetching new matches' : 'Crawler idle'}
         </span>
-        <select value={focus} onChange={e => setFocus(e.target.value)} className="bg-black/40 border border-white/15 rounded-lg px-2 py-1.5">
+        <select value={focus} onChange={e => setFocus(e.target.value)} className="bg-ink/70 border border-line rounded-lg px-2 py-1.5">
           <option value="">All detectors (balanced)</option>
           {buckets.map(b => <option key={b} value={b}>{TAGS[b]?.name || b.toLowerCase()}</option>)}
         </select>
-        <button onClick={() => setShowSources(v => !v)} className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 rounded-lg px-3 py-1.5"><Database className="w-4 h-4" />Sources</button>
-        <button onClick={() => { writeStored(raterKey, ''); setRater(''); }} className="text-gray-400 hover:text-white">{rater} · switch</button>
+        <button onClick={() => setShowSources(v => !v)} className="flex items-center gap-1.5 bg-line/60 hover:bg-line rounded-lg px-3 py-1.5"><Database className="w-4 h-4" />Sources</button>
+        <button onClick={() => { writeStored(raterKey, ''); setRater(''); }} className="text-muted hover:text-fg">{rater} · switch</button>
       </div>
 
       {showSources && (
-        <div className="rounded-xl bg-gray-900/80 border border-white/10 p-4 space-y-3">
+        <div className="rounded-xl bg-panel border border-line p-4 space-y-3">
           <SeedForm onAdded={loadStatus} />
-          <div className="text-gray-300 space-y-1">
+          <div className="text-fg/85 space-y-1">
             <div>Matches by source: {Object.entries(status?.pool?.matchesBySource || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || 'none yet'}</div>
             <div>Waiting to crawl: {Object.entries(status?.crawler?.frontierBySource || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || 'none'}</div>
             <div>Ready rounds by rank: {Object.entries(status?.pool?.readyByRankBand || {}).map(([k, v]) => `${k} ${v}`).join(' · ') || 'none'}</div>
             {status?.crawler?.lastError && <div className="text-amber-300">{status.crawler.lastError}</div>}
-            <div className="text-gray-400">New matches are fetched only while someone is labeling (about 10 matches every 20 s). Pro accounts usually play on NA, EU or KR, so pick the right region.</div>
+            <div className="text-muted">New matches are fetched only while someone is labeling (about 10 matches every 20 s). Pro accounts usually play on NA, EU or KR, so pick the right region.</div>
           </div>
         </div>
       )}
@@ -332,7 +332,7 @@ export default function DevTelemetryLabeler() {
       {error && <div className="rounded-lg bg-rose-950/60 border border-rose-500/30 px-4 py-2 text-rose-200">{error}</div>}
 
       {!card && !loading && empty && (
-        <div className="rounded-xl bg-gray-900/80 border border-white/10 p-8 text-center text-gray-300">
+        <div className="rounded-xl bg-panel border border-line p-8 text-center text-fg/85">
           No unlabeled rounds{focus ? ` for "${TAGS[focus]?.name || focus}"` : ''} right now. The crawler is fetching more; this page checks again every 15 s.
           {!status?.crawler?.seeds?.length && <div className="mt-2">Add a few accounts under <b>Sources</b> to give it more players to pull from.</div>}
         </div>
@@ -344,11 +344,11 @@ export default function DevTelemetryLabeler() {
           <div className="lg:col-span-7 space-y-3">
             <Radar snapshot={snap} mapName={card.map} />
             <div className="flex items-center gap-2">
-              <button onClick={() => setFrame(f => Math.max(0, f - 1))} className="p-2 rounded-lg bg-white/10 hover:bg-white/20" aria-label="Previous kill"><ChevronLeft className="w-4 h-4" /></button>
+              <button onClick={() => setFrame(f => Math.max(0, f - 1))} className="p-2 rounded-lg bg-line/60 hover:bg-line" aria-label="Previous kill"><ChevronLeft className="w-4 h-4" /></button>
               <div className="flex-1 flex gap-1.5 overflow-x-auto">
                 {card.timeline.map((t, i) => (
                   <button key={i} onClick={() => setFrame(i)}
-                    className={`shrink-0 rounded-lg px-2.5 py-1.5 text-min border tabular-nums ${i === frame ? 'bg-white/20 border-white/40' : 'bg-black/30 border-white/10'} ${i === card.focusIndex ? 'ring-1 ring-yellow-300' : ''}`}>
+                    className={`shrink-0 rounded-lg px-2.5 py-1.5 text-min border tabular-nums ${i === frame ? 'bg-white/20 border-white/40' : 'bg-ink/60 border-line'} ${i === card.focusIndex ? 'ring-1 ring-yellow-300' : ''}`}>
                     {formatClock(t.timeMs, card.plantTimeMs).split(' · ')[0]}{' '}
                     {t.kind === 'plant' ? `Spike planted${t.site ? ` ${t.site}` : ''}`
                       : t.kind === 'defuse' ? 'Spike defused'
@@ -356,9 +356,9 @@ export default function DevTelemetryLabeler() {
                   </button>
                 ))}
               </div>
-              <button onClick={() => setFrame(f => Math.min(card.timeline.length - 1, f + 1))} className="p-2 rounded-lg bg-white/10 hover:bg-white/20" aria-label="Next kill"><ChevronRight className="w-4 h-4" /></button>
+              <button onClick={() => setFrame(f => Math.min(card.timeline.length - 1, f + 1))} className="p-2 rounded-lg bg-line/60 hover:bg-line" aria-label="Next kill"><ChevronRight className="w-4 h-4" /></button>
             </div>
-            <div className="text-min text-gray-400">
+            <div className="text-min text-muted">
               Yellow ring = player being judged · cyan = their team · red = enemies · line = where each player was looking.
               Positions exist only at kills, plants and defuses; players who died earlier are not shown.
               Where and when utility was thrown is not recorded anywhere in the match data; only per-match totals and kill assists are.
@@ -367,21 +367,21 @@ export default function DevTelemetryLabeler() {
 
           {/* Context + question */}
           <div className="lg:col-span-5 space-y-3">
-            <div className="rounded-xl bg-gray-900/80 border border-white/10 p-4 space-y-1.5">
-              <div className="text-section font-semibold">{card.agent} <span className="text-gray-400 font-normal">({card.role})</span> · {card.side}</div>
-              <div className="text-gray-300">{card.map} · Round {card.round} · {card.rank_band}</div>
-              <div className="text-gray-300 tabular-nums">Moment {frame + 1}/{card.timeline.length}: {formatClock(card.timeline[frame]?.timeMs || 0, card.plantTimeMs)}</div>
+            <div className="rounded-xl bg-panel border border-line p-4 space-y-1.5">
+              <div className="text-section font-semibold">{card.agent} <span className="text-muted font-normal">({card.role})</span> · {card.side}</div>
+              <div className="text-fg/85">{card.map} · Round {card.round} · {card.rank_band}</div>
+              <div className="text-fg/85 tabular-nums">Moment {frame + 1}/{card.timeline.length}: {formatClock(card.timeline[frame]?.timeMs || 0, card.plantTimeMs)}</div>
               {card.timeline[frame]?.kind === 'kill' && snap && (
-                <div className="text-gray-300">
+                <div className="text-fg/85">
                   {snap.killer?.agent} killed {snap.victim?.agent} with {snap.killer?.weapon || 'an unknown weapon'}
                   {['Ability', 'Ultimate'].includes(snap.killer?.weaponType) ? ' (ability)' : ''} · {snap.combatDistanceMeters} m
                   {card.timeline[frame]?.assists?.length > 0 && <div>Assisted by {card.timeline[frame].assists.join(', ')} (assists are often flashes, stuns or recon)</div>}
                 </div>
               )}
-              {card.timeline[frame]?.kind === 'plant' && <div className="text-gray-300">Spike planted{card.timeline[frame].site ? ` on ${card.timeline[frame].site}` : ''}. Yellow diamond = spike.</div>}
+              {card.timeline[frame]?.kind === 'plant' && <div className="text-fg/85">Spike planted{card.timeline[frame].site ? ` on ${card.timeline[frame].site}` : ''}. Yellow diamond = spike.</div>}
             </div>
 
-            <div className="rounded-xl bg-gray-900/80 border border-white/10 p-4 space-y-1.5">
+            <div className="rounded-xl bg-panel border border-line p-4 space-y-1.5">
               <div className="font-semibold">Utility used this match</div>
               {card.utility ? (
                 <>
@@ -390,30 +390,30 @@ export default function DevTelemetryLabeler() {
                       <div key={String(ally)} className="space-y-0.5">
                         <div className={ally ? 'text-cyan-300' : 'text-rose-300'}>{ally ? 'Their team' : 'Enemies'}</div>
                         {card.utility.filter(u => u.isAlly === ally).map((u, i) => (
-                          <div key={i} className={u.isSubject ? 'text-yellow-300' : 'text-gray-300'}>{u.agent}: {u.perRound} per round</div>
+                          <div key={i} className={u.isSubject ? 'text-yellow-300' : 'text-fg/85'}>{u.agent}: {u.perRound} per round</div>
                         ))}
                       </div>
                     ))}
                   </div>
-                  <div className="text-min text-gray-400">Whole-match totals: they show how much a player uses utility, not what was up in this round.</div>
+                  <div className="text-min text-muted">Whole-match totals: they show how much a player uses utility, not what was up in this round.</div>
                 </>
-              ) : <div className="text-secondary text-gray-400">Not recorded for this match (fetched before utility totals were saved).</div>}
+              ) : <div className="text-secondary text-muted">Not recorded for this match (fetched before utility totals were saved).</div>}
             </div>
 
-            <div className="rounded-xl bg-gray-900/80 border border-white/10 p-4 space-y-3">
+            <div className="rounded-xl bg-panel border border-line p-4 space-y-3">
               {flagged ? (
                 <>
-                  <div className="text-gray-400">The detector says</div>
+                  <div className="text-muted">The detector says</div>
                   <div className={`text-section font-bold ${tagInfo?.kind === 'good' ? 'text-emerald-300' : tagInfo?.kind === 'info' ? 'text-sky-300' : 'text-amber-300'}`}>{tagInfo?.name || card.detector_tag}</div>
-                  <div className="text-gray-300">{tagInfo?.rule}</div>
+                  <div className="text-fg/85">{tagInfo?.rule}</div>
                 </>
               ) : (
                 <>
-                  <div className="text-gray-400">The detector flagged nothing at this kill.</div>
-                  <div className="text-gray-300">Was there a mistake (or a clear good play) it should have caught?</div>
+                  <div className="text-muted">The detector flagged nothing at this kill.</div>
+                  <div className="text-fg/85">Was there a mistake (or a clear good play) it should have caught?</div>
                 </>
               )}
-              <details className="text-min text-gray-400">
+              <details className="text-min text-muted">
                 <summary className="cursor-pointer">Numbers it used</summary>
                 <div className="mt-1 space-y-0.5 tabular-nums">
                   {Object.entries(card.evidence || {}).map(([k, v]) => <div key={k}>{k}: {v === null ? 'n/a' : String(v)}</div>)}
@@ -423,20 +423,20 @@ export default function DevTelemetryLabeler() {
               {!picking ? (
                 <div className="grid grid-cols-3 gap-2">
                   <button onClick={answerRight} className="rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 py-3 font-semibold flex flex-col items-center gap-1">
-                    <Check className="w-5 h-5" />{flagged ? 'Right call' : 'Nothing to flag'}<span className="text-min text-gray-400">key 1</span>
+                    <Check className="w-5 h-5" />{flagged ? 'Right call' : 'Nothing to flag'}<span className="text-min text-muted">key 1</span>
                   </button>
                   <button onClick={answerWrong} className="rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 py-3 font-semibold flex flex-col items-center gap-1">
-                    <X className="w-5 h-5" />{flagged ? 'Wrong call' : 'Missed something'}<span className="text-min text-gray-400">key 2</span>
+                    <X className="w-5 h-5" />{flagged ? 'Wrong call' : 'Missed something'}<span className="text-min text-muted">key 2</span>
                   </button>
-                  <button onClick={answerUnsure} className="rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 py-3 font-semibold flex flex-col items-center gap-1">
-                    <HelpCircle className="w-5 h-5" />Can't tell<span className="text-min text-gray-400">key 3</span>
+                  <button onClick={answerUnsure} className="rounded-lg bg-white/5 hover:bg-line/60 border border-line py-3 font-semibold flex flex-col items-center gap-1">
+                    <HelpCircle className="w-5 h-5" />Can't tell<span className="text-min text-muted">key 3</span>
                   </button>
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <div className="text-gray-300">What was it really? <span className="text-gray-500">(Esc to go back)</span></div>
+                  <div className="text-fg/85">What was it really? <span className="text-muted">(Esc to go back)</span></div>
                   <div className="flex flex-wrap gap-1.5">
-                    <button onClick={() => pick(NOTHING_WRONG)} className="rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1.5">Nothing notable</button>
+                    <button onClick={() => pick(NOTHING_WRONG)} className="rounded-lg bg-line/60 hover:bg-line px-3 py-1.5">Nothing notable</button>
                     {Object.entries(TAGS).filter(([t]) => t !== card.detector_tag).map(([t, info]) => (
                       <button key={t} onClick={() => pick(t)} title={info.rule}
                         className={`rounded-lg px-3 py-1.5 border ${info.kind === 'good' ? 'border-emerald-500/40 hover:bg-emerald-500/20' : 'border-amber-500/40 hover:bg-amber-500/20'}`}>
@@ -447,18 +447,18 @@ export default function DevTelemetryLabeler() {
                 </div>
               )}
 
-              <label className="flex items-start gap-2 text-secondary text-gray-300 cursor-pointer">
+              <label className="flex items-start gap-2 text-secondary text-fg/85 cursor-pointer">
                 <input type="checkbox" checked={utilityBlocked} onChange={e => setUtilityBlocked(e.target.checked)} className="mt-1" />
                 Not knowing the utility (smokes, flashes) changes my answer
               </label>
-              <input value={note} onChange={e => setNote(e.target.value)} placeholder="Optional note (why?)" className="w-full bg-black/40 border border-white/15 rounded-lg px-3 py-2" />
-              <button onClick={loadNext} className="flex items-center gap-1.5 text-gray-400 hover:text-white"><SkipForward className="w-4 h-4" />Skip (S)</button>
+              <input value={note} onChange={e => setNote(e.target.value)} placeholder="Optional note (why?)" className="w-full bg-ink/70 border border-line rounded-lg px-3 py-2" />
+              <button onClick={loadNext} className="flex items-center gap-1.5 text-muted hover:text-fg"><SkipForward className="w-4 h-4" />Skip (S)</button>
             </div>
-            <div className="text-min text-gray-400">Keys: 1 / 2 / 3 answer · ← → step through the round · S skip</div>
+            <div className="text-min text-muted">Keys: 1 / 2 / 3 answer · ← → step through the round · S skip</div>
           </div>
         </div>
       )}
-      {loading && !card && <div className="text-gray-400">Loading a round…</div>}
+      {loading && !card && <div className="text-muted">Loading a round…</div>}
     </div>
   );
 }

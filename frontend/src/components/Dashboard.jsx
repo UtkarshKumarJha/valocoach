@@ -40,31 +40,31 @@ function CompareBars({ h }) {
   const peer = h.peer_baseline?.p0_pct;
   const bar = (label, pct, cls) => (
     <div className="flex items-center gap-2 text-secondary">
-      <span className="w-36 shrink-0 text-gray-400">{label}</span>
-      <div className="flex-1 h-2 rounded bg-white/10 overflow-hidden"><div className={`h-full ${cls}`} style={{ width: `${Math.min(100, pct || 0)}%` }} /></div>
+      <span className="w-36 shrink-0 text-muted">{label}</span>
+      <div className="flex-1 h-2 rounded bg-line/60 overflow-hidden"><div className={`h-full ${cls}`} style={{ width: `${Math.min(100, pct || 0)}%` }} /></div>
       <span className="w-12 text-right tabular-nums">{pct == null ? 'n/a' : `${pct}%`}</span>
     </div>
   );
   return (
     <div className="space-y-1">
-      {bar('You', h.ratePct, h.polarity === 'flaw' ? 'bg-amber-400' : 'bg-emerald-400')}
-      {bar('Players like you', peer, 'bg-gray-400')}
+      {bar('You', h.ratePct, h.polarity === 'flaw' ? 'bg-warn' : 'bg-ally')}
+      {bar('Players like you', peer, 'bg-muted')}
     </div>
   );
 }
 
 function Moments({ cues }) {
-  if (!cues?.length) return <p className="text-secondary text-gray-400">No replay moments saved for this one.</p>;
+  if (!cues?.length) return <p className="text-secondary text-muted">No replay moments saved for this one.</p>;
   return (
     <ul className="space-y-1.5">
       {cues.map((c, i) => (
-        <li key={i} className="text-secondary text-gray-300 flex flex-wrap gap-x-2">
-          <Film className="w-4 h-4 text-gray-500 mt-0.5" />
+        <li key={i} className="text-secondary text-fg/85 flex flex-wrap gap-x-2">
+          <Film className="w-4 h-4 text-muted mt-0.5" />
           <span className="tabular-nums">{fmtDate(c.playedAt || c.played_at)}</span>
           <span>{c.map}</span>
           <span>{c.agent}</span>
           {c.score && <span className="tabular-nums">{c.score}</span>}
-          <span className="text-white">Round {c.round}, {c.clockTime || c.clock_display}</span>
+          <span className="text-fg">Round {c.round}, {c.clockTime || c.clock_display}</span>
         </li>
       ))}
     </ul>
@@ -74,14 +74,14 @@ function Moments({ cues }) {
 function HabitCard({ h, label }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-xl bg-black/30 border border-white/10 p-4 space-y-3">
+    <div className={`rounded-lg bg-ink/60 border border-line border-l-2 ${h.polarity === 'flaw' ? 'border-l-warn' : 'border-l-ally'} p-4 space-y-3`}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-body font-semibold text-white">{nameOf(h)} <span className="text-secondary font-normal text-gray-400">as {h.role} on {h.side}</span></div>
-        <span className="text-min text-gray-300 bg-white/10 rounded px-2 py-0.5">{label || evidenceOf(h.n)}</span>
+        <div className="text-body font-semibold text-fg">{nameOf(h)} <span className="text-secondary font-normal text-muted">as {h.role} on {h.side}</span></div>
+        <span className="text-min text-fg/85 bg-line/60 rounded px-2 py-0.5">{label || evidenceOf(h.n)}</span>
       </div>
-      <p className="text-secondary text-gray-300">{sentenceOf(h)}</p>
+      <p className="text-secondary text-fg/85">{sentenceOf(h)}</p>
       <CompareBars h={h} />
-      <button onClick={() => setOpen(o => !o)} className="text-secondary text-gray-300 hover:text-white flex items-center gap-1">
+      <button onClick={() => setOpen(o => !o)} className="text-secondary text-fg/85 hover:text-fg flex items-center gap-1">
         {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />} Show me ({h.exampleCues?.length || 0} replay moments)
       </button>
       {open && <Moments cues={h.exampleCues} />}
@@ -89,11 +89,11 @@ function HabitCard({ h, label }) {
   );
 }
 
-function Panel({ title, children, right }) {
+function Panel({ title, children, right, accent }) {
   return (
     <section className="glass-panel p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-section font-bold text-white">{title}</h2>
+        <h2 className={`font-display text-title ${accent || 'text-fg'}`}>{title}</h2>
         {right}
       </div>
       {children}
@@ -102,16 +102,16 @@ function Panel({ title, children, right }) {
 }
 
 function Empty({ children }) {
-  return <p className="text-secondary text-gray-400 bg-black/20 rounded-lg p-4">{children}</p>;
+  return <p className="text-secondary text-muted bg-ink/50 rounded-lg p-4">{children}</p>;
 }
 
 function DebriefText({ text }) {
   return (
-    <div className="space-y-2 text-body text-gray-300">
+    <div className="space-y-2 text-body text-fg/85">
       {String(text || '').split('\n').map((line, i) => {
         const t = line.replace(/\*\*/g, '').trim();
         if (!t) return null;
-        if (t.startsWith('#')) return <h3 key={i} className="text-body font-bold text-white pt-2">{t.replace(/^#+\s*/, '').replace(/^\([abc]\)\s*/, '')}</h3>;
+        if (t.startsWith('#')) return <h3 key={i} className="text-body font-bold text-fg pt-2">{t.replace(/^#+\s*/, '').replace(/^\([abc]\)\s*/, '')}</h3>;
         if (t.startsWith('- ')) return <p key={i}>• {t.slice(2)}</p>;
         return <p key={i}>{t}</p>;
       })}
@@ -125,14 +125,14 @@ function EconomyTab({ eco }) {
     <div className="space-y-4">
       {Object.values(eco.metrics || {}).map(m => (
         <div key={m.label} className="space-y-1.5">
-          <div className="text-body font-semibold text-white">{m.label}</div>
-          <p className="text-secondary text-gray-300">{m.plain}</p>
+          <div className="text-body font-semibold text-fg">{m.label}</div>
+          <p className="text-secondary text-fg/85">{m.plain}</p>
           {m.enough_data && (
             <div className="space-y-1">
-              {[['You', m.rate_pct, 'bg-sky-400'], ['Players in your lobbies', m.peer_baseline?.p0_pct, 'bg-gray-400']].map(([l, v, c]) => (
+              {[['You', m.rate_pct, 'bg-ally'], ['Players in your lobbies', m.peer_baseline?.p0_pct, 'bg-muted']].map(([l, v, c]) => (
                 <div key={l} className="flex items-center gap-2 text-secondary">
-                  <span className="w-44 shrink-0 text-gray-400">{l}</span>
-                  <div className="flex-1 h-2 rounded bg-white/10 overflow-hidden"><div className={`h-full ${c}`} style={{ width: `${Math.min(100, v || 0)}%` }} /></div>
+                  <span className="w-44 shrink-0 text-muted">{l}</span>
+                  <div className="flex-1 h-2 rounded bg-line/60 overflow-hidden"><div className={`h-full ${c}`} style={{ width: `${Math.min(100, v || 0)}%` }} /></div>
                   <span className="w-12 text-right tabular-nums">{v == null ? 'n/a' : `${v}%`}</span>
                 </div>
               ))}
@@ -140,7 +140,7 @@ function EconomyTab({ eco }) {
           )}
         </div>
       ))}
-      <p className="text-min text-gray-400">Based on {eco.total_rounds_analyzed} rounds. Buy types come from your team's average loadout value.</p>
+      <p className="text-min text-muted">Based on {eco.total_rounds_analyzed} rounds. Buy types come from your team's average loadout value.</p>
     </div>
   );
 }
@@ -151,33 +151,33 @@ function TrendsTab({ trends, session }) {
   return (
     <div className="space-y-5">
       <div>
-        <div className="text-body font-semibold text-white mb-1">ACS per match <span className="text-secondary font-normal text-gray-400">(line = 10-match average)</span></div>
+        <div className="text-body font-semibold text-fg mb-1">ACS per match <span className="text-secondary font-normal text-muted">(line = 10-match average)</span></div>
         <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={trends.series} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-              <XAxis dataKey="match_index" tick={{ fill: '#9ca3af', fontSize: 13 }} />
-              <YAxis tick={{ fill: '#9ca3af', fontSize: 13 }} />
-              <Tooltip contentStyle={{ background: '#111', border: '1px solid #333', fontSize: 14 }} />
-              <Line type="monotone" dataKey="acs" stroke="#6b7280" strokeWidth={1} dot={false} name="ACS" />
-              <Line type="monotone" dataKey="acs_ma10" stroke="#ff4655" strokeWidth={2.5} dot={false} name="10-match avg" />
+              <XAxis dataKey="match_index" tick={{ fill: '#8fa7ae', fontSize: 13 }} />
+              <YAxis tick={{ fill: '#8fa7ae', fontSize: 13 }} />
+              <Tooltip contentStyle={{ background: '#0f2229', border: '1px solid #1f3d47', fontSize: 14 }} />
+              <Line type="monotone" dataKey="acs" stroke="#8fa7ae" strokeWidth={1} dot={false} name="ACS" />
+              <Line type="monotone" dataKey="acs_ma10" stroke="#4fe3c1" strokeWidth={2.5} dot={false} name="10-match avg" />
             </LineChart>
           </ResponsiveContainer>
         </div>
-        <p className="text-min text-gray-400">Oldest match on the left. Latest 10-match average: ACS {trends.series.at(-1)?.acs_ma10}, K/D {trends.series.at(-1)?.kd_ma10}.</p>
+        <p className="text-min text-muted">Oldest match on the left. Latest 10-match average: ACS {trends.series.at(-1)?.acs_ma10}, K/D {trends.series.at(-1)?.kd_ma10}.</p>
       </div>
       {ht && (
         <div className="space-y-1">
-          <div className="text-body font-semibold text-white">Is your key habit changing?</div>
+          <div className="text-body font-semibold text-fg">Is your key habit changing?</div>
           {ht.verdict === 'not enough data' ? (
-            <p className="text-secondary text-gray-400">{ht.reason}</p>
+            <p className="text-secondary text-muted">{ht.reason}</p>
           ) : (
-            <p className="text-secondary text-gray-300">
-              Older half of matches {ht.older.rate_pct}% ({ht.older.k}/{ht.older.n}), newer half {ht.newer.rate_pct}% ({ht.newer.k}/{ht.newer.n}): <b className="text-white">{ht.verdict}</b>.
+            <p className="text-secondary text-fg/85">
+              Older half of matches {ht.older.rate_pct}% ({ht.older.k}/{ht.older.n}), newer half {ht.newer.rate_pct}% ({ht.newer.k}/{ht.newer.n}): <b className="text-fg">{ht.verdict}</b>.
             </p>
           )}
         </div>
       )}
-      <p className="text-secondary text-gray-400">
+      <p className="text-secondary text-muted">
         Long sessions: {session?.has_sufficient_data ? session.finding : session?.reason || 'not enough data.'}
       </p>
     </div>
@@ -190,25 +190,25 @@ function DetailsTab({ habits }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-secondary">
-        <thead className="text-gray-400 text-left">
+        <thead className="text-muted text-left">
           <tr><th className="py-2 pr-3 font-medium">Habit</th><th className="pr-3 font-medium">Role · side</th><th className="pr-3 font-medium text-right">You</th><th className="pr-3 font-medium text-right">Peers</th><th className="pr-3 font-medium text-right">Chances</th><th className="font-medium">Status</th></tr>
         </thead>
         <tbody>
           {rows.map(h => (
-            <tr key={h.cell} className="border-t border-white/5">
-              <td className="py-2 pr-3 text-white">{nameOf(h)}</td>
-              <td className="pr-3 text-gray-300">{h.role} · {h.side}</td>
+            <tr key={h.cell} className="border-t border-line/60">
+              <td className="py-2 pr-3 text-fg">{nameOf(h)}</td>
+              <td className="pr-3 text-fg/85">{h.role} · {h.side}</td>
               <td className="pr-3 text-right">{h.ratePct}%</td>
-              <td className="pr-3 text-right text-gray-300">{h.peer_baseline?.p0_pct != null ? `${h.peer_baseline.p0_pct}%` : 'n/a'}</td>
-              <td className="pr-3 text-right text-gray-300">{h.n}</td>
-              <td className={isShown(h) ? (h.polarity === 'flaw' ? 'text-amber-300' : 'text-emerald-300') : 'text-gray-400'}>
+              <td className="pr-3 text-right text-fg/85">{h.peer_baseline?.p0_pct != null ? `${h.peer_baseline.p0_pct}%` : 'n/a'}</td>
+              <td className="pr-3 text-right text-fg/85">{h.n}</td>
+              <td className={isShown(h) ? (h.polarity === 'flaw' ? 'text-warn' : 'text-ally') : 'text-muted'}>
                 {isShown(h) ? (h.polarity === 'flaw' ? 'Work on it' : 'Strength') : 'Normal range'}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="text-min text-gray-400 mt-2">"Peers" are the other players in your own matches who played the same role on the same side.</p>
+      <p className="text-min text-muted mt-2">"Peers" are the other players in your own matches who played the same role on the same side.</p>
     </div>
   );
 }
@@ -236,26 +236,26 @@ function Chat({ analysis }) {
   };
   return (
     <section className="glass-panel p-5 space-y-3">
-      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between text-section font-bold text-white">
+      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between font-display text-title text-fg">
         Ask the coach {open ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
       </button>
       {open && (
         <>
-          <p className="text-secondary text-gray-400">Answers come only from your match data. If something isn't in it, the coach says so.</p>
+          <p className="text-secondary text-muted">Answers come only from your match data. If something isn't in it, the coach says so.</p>
           <div className="flex flex-wrap gap-2">
             {['What should I work on first?', 'Show me a round where I traded well', 'Where do I die most on defense?'].map(q => (
-              <button key={q} onClick={() => send(q)} className="text-secondary bg-white/10 hover:bg-white/20 rounded-lg px-3 py-1.5">{q}</button>
+              <button key={q} onClick={() => send(q)} className="text-secondary bg-line/60 hover:bg-line rounded-lg px-3 py-1.5">{q}</button>
             ))}
           </div>
           <div className="space-y-2 max-h-80 overflow-y-auto">
             {messages.map((m, i) => (
-              <p key={i} className={`text-body rounded-lg px-3 py-2 ${m.role === 'user' ? 'bg-white/10 text-white ml-8' : 'bg-black/30 text-gray-200 mr-8'}`}>{m.content}</p>
+              <p key={i} className={`text-body rounded-lg px-3 py-2 ${m.role === 'user' ? 'bg-line/60 text-fg ml-8' : 'bg-ink/60 text-fg mr-8'}`}>{m.content}</p>
             ))}
-            {loading && <Loader2 className="w-5 h-5 animate-spin text-gray-400" />}
+            {loading && <Loader2 className="w-5 h-5 animate-spin text-muted" />}
           </div>
           <form onSubmit={e => { e.preventDefault(); send(); }} className="flex gap-2">
-            <input value={input} onChange={e => setInput(e.target.value)} placeholder="Ask about your rounds, habits or deaths" className="flex-1 min-w-0 bg-black/40 border border-white/15 rounded-lg px-3 py-2 text-body" />
-            <button className="bg-valo-red hover:bg-red-500 rounded-lg px-3" aria-label="Send"><Send className="w-4 h-4" /></button>
+            <input value={input} onChange={e => setInput(e.target.value)} placeholder="Ask about your rounds, habits or deaths" className="flex-1 min-w-0 bg-ink/70 border border-line rounded-lg px-3 py-2 text-body" />
+            <button className="bg-ally text-ink hover:brightness-110 rounded-lg px-3" aria-label="Send"><Send className="w-4 h-4" /></button>
           </form>
         </>
       )}
@@ -303,51 +303,56 @@ export default function Dashboard({ data, onSwitchContext, isSwitching }) {
       {/* Header */}
       <section className="glass-panel p-5 space-y-3">
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h1 className="text-title font-black text-white uppercase break-all">{player}</h1>
-          <span className="text-body font-semibold text-white bg-white/10 rounded px-2 py-0.5">{actual_rank}</span>
+          <h1 className="font-display text-title sm:text-[2.5rem] text-fg break-all">{player}</h1>
+          <span className="text-body font-semibold text-ally border border-ally/50 rounded px-2 py-0.5">{actual_rank}</span>
         </div>
-        <p className="text-secondary text-gray-300 tabular-nums">
+        <p className="text-secondary text-fg/85 tabular-nums">
           {analysis.total_matches_analyzed} matches analyzed
           {analysis.total_matches_skipped > 0 && ` · ${analysis.total_matches_skipped} skipped (not competitive, unrated or premier)`}
           {' · '}{Object.entries(roleMix).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} ${n}`).join(', ')}
         </p>
         <div className="flex flex-wrap gap-2 pt-1">
-          <select value={role} onChange={e => setRole(e.target.value)} className="bg-black/40 border border-white/15 rounded-lg px-3 py-1.5 text-secondary" aria-label="Role filter">
+          <select value={role} onChange={e => setRole(e.target.value)} className="bg-ink/70 border border-line rounded-lg px-3 py-1.5 text-secondary" aria-label="Role filter">
             <option value="all">All roles</option>
             {ROLES.map(r => <option key={r} value={r}>{r} ({roleMix[r] || 0} matches)</option>)}
           </select>
-          <select value={side} onChange={e => setSide(e.target.value)} className="bg-black/40 border border-white/15 rounded-lg px-3 py-1.5 text-secondary" aria-label="Side filter">
+          <select value={side} onChange={e => setSide(e.target.value)} className="bg-ink/70 border border-line rounded-lg px-3 py-1.5 text-secondary" aria-label="Side filter">
             <option value="both">Attack and defense</option>
             <option value="attack">Attack</option>
             <option value="defense">Defense</option>
           </select>
-          <span className="text-secondary text-gray-400 self-center">{matchesInView} matches in this view. You are compared with players on the same role and side in your own matches.</span>
+          <span className="text-secondary text-muted self-center">{matchesInView} matches in this view. You are compared with players on the same role and side in your own matches.</span>
         </div>
       </section>
 
       {/* Your report */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <Panel title="Strengths">
+        <Panel title="Strengths" accent="text-ally">
           {strengths.length ? strengths.map(h => <HabitCard key={h.cell} h={h} />)
-            : leadStrength ? (<><p className="text-secondary text-gray-400">Nothing proven yet. Where you're most ahead:</p><HabitCard h={leadStrength} label="Not a pattern yet" /></>)
+            : leadStrength ? (<><p className="text-secondary text-muted">Nothing proven yet. Where you're most ahead:</p><HabitCard h={leadStrength} label="Not a pattern yet" /></>)
               : <Empty>{measuredCount ? normalRange : 'Not enough chances in this view yet.'}</Empty>}
         </Panel>
-        <Panel title="Work on">
+        <Panel title="Work on" accent="text-warn">
           {flaws.length ? flaws.map(h => <HabitCard key={h.cell} h={h} />)
-            : watchFlaw ? (<><p className="text-secondary text-gray-400">No proven weak habit. Closest one to watch:</p><HabitCard h={watchFlaw} label="Not a pattern yet" /></>)
+            : watchFlaw ? (<><p className="text-secondary text-muted">No proven weak habit. Closest one to watch:</p><HabitCard h={watchFlaw} label="Not a pattern yet" /></>)
               : <Empty>{measuredCount ? normalRange : 'Not enough chances in this view yet.'}</Empty>}
         </Panel>
         <Panel title="Next session">
           {focus ? (
             <div className="space-y-3">
-              <p className="text-body text-white">
+              <div className="font-display text-[3rem] leading-none tabular-nums" aria-hidden="true">
+                {focus.type === 'reduce'
+                  ? <><span className="text-warn">{focus.current_pct}%</span> <span className="text-section text-muted">to</span> <span className="text-fg">{focus.target_pct}%</span></>
+                  : <span className="text-ally">{focus.current_pct}%+</span>}
+              </div>
+              <p className="text-body text-fg">
                 {focus.type === 'reduce'
                   ? <>Bring <b>{focus.title.toLowerCase()}</b> as {focus.role} on {focus.side} from <b className="tabular-nums">{focus.current_pct}%</b> to <b className="tabular-nums">{focus.target_pct}%</b> or lower.</>
                   : <>Keep <b>{focus.title.toLowerCase()}</b> as {focus.role} on {focus.side} at <b className="tabular-nums">{focus.current_pct}%</b> or higher.</>}
               </p>
-              <p className="text-secondary text-gray-400">Measured over your next 10 matches.{focus.proven === false && ' This one is not a proven habit yet, so treat it as a check, not a fix.'}</p>
+              <p className="text-secondary text-muted">Measured over your next 10 matches.{focus.proven === false && ' This one is not a proven habit yet, so treat it as a check, not a fix.'}</p>
               {ht && ht.cell === focus.cell && ht.verdict !== 'not enough data' && (
-                <p className="text-secondary text-gray-300">Last {trends.matches_count} matches: {ht.older.rate_pct}% then {ht.newer.rate_pct}% ({ht.verdict}).</p>
+                <p className="text-secondary text-fg/85">Last {trends.matches_count} matches: {ht.older.rate_pct}% then {ht.newer.rate_pct}% ({ht.verdict}).</p>
               )}
             </div>
           ) : <Empty>Nothing in this view stands out enough to set a goal. Play more matches here or pick another view.</Empty>}
@@ -356,10 +361,10 @@ export default function Dashboard({ data, onSwitchContext, isSwitching }) {
 
       {/* Detail tabs */}
       <section className="glass-panel p-5 space-y-4">
-        <div className="flex flex-wrap gap-1.5 border-b border-white/10 pb-3" role="tablist">
+        <div className="flex flex-wrap gap-1.5 border-b border-line pb-3" role="tablist">
           {tabs.map(([k, label]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-              className={`text-secondary font-semibold rounded-lg px-3 py-1.5 ${tab === k ? 'bg-white/15 text-white' : 'text-gray-400 hover:text-white'}`}>{label}</button>
+              className={`text-secondary font-semibold rounded-lg px-3 py-1.5 ${tab === k ? 'bg-ally text-ink' : 'text-muted hover:text-fg'}`}>{label}</button>
           ))}
         </div>
         {tab === 'debrief' && <DebriefText text={debrief} />}

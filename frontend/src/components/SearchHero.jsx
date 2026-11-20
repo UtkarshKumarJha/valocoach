@@ -2,13 +2,6 @@ import React, { useState } from 'react';
 import { Search, Loader2 } from 'lucide-react';
 import { MAP_CONFIG } from '../utils/mapUtils';
 
-const REPORT_PARTS = [
-  ['Strengths', 'border-ally', 'Habits you do more often than players like you, with the rounds that show it.'],
-  ['Work on', 'border-warn', 'Mistakes that keep repeating. Flagged only once there is enough evidence.'],
-  ['Next session', 'border-fg', 'One goal you can measure over your next 10 matches.'],
-  ['On the map', 'border-enemy', 'Click any habit to see every round it happened in, plotted where you stood.']
-];
-
 // Illustration only, not player data: one death outside trade range, drawn over the real Ascent minimap.
 function HeroMap() {
   const [imgOk, setImgOk] = useState(true);
@@ -55,18 +48,20 @@ export default function SearchHero({ onSearch, isLoading, syncProgress }) {
   };
 
   return (
-    <div className="-mx-4 -mt-6 animate-fade-in">
+    <div className="-mx-4 -mt-6">
       <section className="relative overflow-hidden min-h-[calc(100svh-61px)] flex items-end lg:items-center">
         <HeroMap />
         <div className="relative w-full max-w-6xl mx-auto px-4 pt-56 pb-12 lg:py-16">
-          <h1 className="font-display text-display text-fg max-w-[11ch]">
-            Find the habits that cost you rounds.
+          {/* entrance: the h1 rises line by line out of masks, then the rest fades up once (index.css .enter-*) */}
+          <h1 className="font-display text-display text-fg">
+            <span className="enter-mask"><span className="enter-line">Valorant habit coach</span></span>
+            <span className="enter-mask"><span className="enter-line [animation-delay:80ms]">for ranked players</span></span>
           </h1>
-          <p className="mt-5 text-body text-fg/85 max-w-lg">
-            Enter your Riot ID. ValoCoach reads your last 50 competitive, unrated and premier matches, compares every fight with players on the same role and side in your own lobbies, and shows you where it happened on the map.
+          <p className="enter-up [animation-delay:350ms] mt-5 text-body text-fg/85 max-w-lg">
+            Reads your last 50 ranked, unrated and premier matches, compares every fight with players on your role in your own lobbies, and pins each habit on the map.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-8 max-w-xl">
+          <form onSubmit={handleSubmit} className="enter-up [animation-delay:410ms] mt-8 max-w-xl">
             <label htmlFor="riot-id" className="block text-secondary text-fg mb-2">Your Riot ID</label>
             <div className="flex items-stretch gap-2 rounded-lg border border-line bg-panel p-1.5 focus-within:border-ally transition-colors">
               <select
@@ -97,10 +92,10 @@ export default function SearchHero({ onSearch, isLoading, syncProgress }) {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="shrink-0 inline-flex items-center gap-2 px-4 sm:px-5 rounded-md bg-ally text-ink font-bold text-body hover:brightness-110 active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                aria-label="Analyze my matches" className="btn-step shrink-0 inline-flex items-center gap-2 min-h-11 px-4 sm:px-5 rounded-md bg-ally text-ink font-bold text-body disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Search className="w-5 h-5" />}
-                <span className="hidden sm:inline">{isLoading ? 'Analyzing' : 'Analyze'}</span>
+                <span className="hidden sm:inline">{isLoading ? 'Analyzing' : 'Analyze my matches'}</span>
               </button>
             </div>
             <p className="mt-2 text-min text-muted">Free, no sign-in. Your first visit takes about a minute while your matches download.</p>
@@ -114,22 +109,8 @@ export default function SearchHero({ onSearch, isLoading, syncProgress }) {
             )}
           </form>
         </div>
-        <p className="hidden lg:block absolute right-6 bottom-6 max-w-xs text-min text-muted text-right">
-          Example: you died with no teammate inside 15 m, so nobody could trade you. ValoCoach counts how often this happens across your matches.
-        </p>
       </section>
 
-      <section aria-labelledby="report-parts" className="max-w-6xl mx-auto px-4 py-12">
-        <h2 id="report-parts" className="font-display text-title text-fg mb-5">What your report shows</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-6">
-          {REPORT_PARTS.map(([title, border, text]) => (
-            <div key={title} className={`border-t-2 ${border} pt-3`}>
-              <h3 className="text-body font-bold text-fg">{title}</h3>
-              <p className="mt-1 text-secondary text-muted">{text}</p>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

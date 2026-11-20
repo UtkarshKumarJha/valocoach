@@ -102,7 +102,22 @@ table, .tabular-nums, [data-num] {
 }
 @keyframes drawRing { to { stroke-dashoffset: 0; } }
 
+/* Hero entrance, once per load: each h1 line rises out of its mask, then lead and form fade up 12px */
+.enter-mask { display: block; overflow: hidden; padding-bottom: 0.06em; }
+.enter-line { display: block; transform: translateY(105%); animation: riseLine 700ms cubic-bezier(.2,.7,.2,1) forwards; }
+.enter-up { opacity: 0; transform: translateY(12px); animation: fadeUp 520ms cubic-bezier(.2,.7,.2,1) forwards; }
+@keyframes riseLine { to { transform: translateY(0); } }
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+/* Primary buttons answer the pointer: step up on hover, sink on press (fine pointers only) */
+.btn-step { transition: transform 150ms ease-out, filter 150ms ease-out; }
+@media (hover: hover) and (pointer: fine) {
+  .btn-step:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.08); }
+}
+.btn-step:not(:disabled):active { transform: translateY(1px) scale(.985); transition-duration: 90ms; }
+
 @media (prefers-reduced-motion: reduce) {
+  .enter-line, .enter-up { animation: none; opacity: 1; transform: none; }
   .hero-map .step, .hero-map .ring, .hero-map .sight, .animate-fade-in, .animate-slide-up { animation: none; opacity: 1; stroke-dashoffset: 0; }
   * { scroll-behavior: auto; }
 }

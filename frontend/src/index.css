@@ -1,14 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..100,400..800&display=swap');
 @import "tailwindcss";
 
 @theme {
-  --color-valo-red: #ff4655;
-  --color-valo-dark: #111111;
-  --color-valo-light: #ece8e1;
-  --color-valo-gray: #1f2326;
+  /* Night-ops palette: colours carry game meaning. ally = you/teammates (and the primary action),
+     enemy = deaths/opponents, warn = habits to work on. */
+  --color-ink: #08151a;
+  --color-panel: #0f2229;
+  --color-line: #1f3d47;
+  --color-ally: #4fe3c1;
+  --color-enemy: #ff5a5f;
+  --color-warn: #ffb547;
+  --color-fg: #e6eef0;
+  --color-muted: #8fa7ae;
 
-  /* Typography: one sans family, one scale. Nothing renders under --text-min (13px).
-     Classes: text-title (32) text-section (20) text-body (16) text-secondary (14) text-min (13) */
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  /* Legacy names still used by the labeler */
+  --color-valo-red: var(--color-enemy);
+  --color-valo-dark: var(--color-ink);
+  --color-valo-light: var(--color-fg);
+  --color-valo-gray: var(--color-panel);
+
+  /* Typography: one family (Saira; condensed width for display), one scale. Nothing renders under 13px.
+     Classes: text-display (hero only) text-title (32) text-section (20) text-body (16) text-secondary (14) text-min (13) */
+  --font-sans: 'Saira', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-display: clamp(2.75rem, 6vw, 4.75rem);
+  --text-display--line-height: 0.95;
   --text-title: 2rem;
   --text-title--line-height: 2.5rem;
   --text-section: 1.25rem;
@@ -19,10 +34,10 @@
   --text-secondary--line-height: 1.25rem;
   --text-min: 0.8125rem;
   --text-min--line-height: 1.125rem;
-  
+
   --animate-fade-in: fadeIn 0.5s ease-out forwards;
   --animate-slide-up: slideUp 0.4s ease-out forwards;
-  
+
   @keyframes fadeIn {
     0% { opacity: 0; }
     100% { opacity: 1; }
@@ -34,11 +49,28 @@
 }
 
 body {
-  background-color: var(--color-valo-dark);
-  color: var(--color-valo-light);
+  background-color: var(--color-ink);
+  /* faint tactical grid, the one decorative layer on the page */
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-line) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-line) 22%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+  color: var(--color-fg);
   font-family: var(--font-sans);
   font-size: var(--text-body);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Condensed heavy cut of the same family for headlines and big numbers */
+.font-display {
+  font-stretch: 75%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ally);
+  outline-offset: 2px;
 }
 
 /* Data never switches to a monospace font: digits line up with tabular-nums instead */
@@ -46,10 +78,31 @@ table, .tabular-nums, [data-num] {
   font-variant-numeric: tabular-nums;
 }
 
-
 .glass-panel {
-  background-color: color-mix(in srgb, var(--color-valo-gray) 80%, transparent);
-  backdrop-filter: blur(12px);
-  border: 1px solid color-mix(in srgb, white 8%, transparent);
-  border-radius: 0.75rem;
+  background-color: color-mix(in srgb, var(--color-panel) 92%, transparent);
+  border: 1px solid var(--color-line);
+  border-radius: 0.5rem;
+}
+
+/* Hero minimap: one orchestrated sequence on load (you appear, enemy appears, trade-range ring draws, death mark) */
+.hero-map .step { opacity: 0; animation: fadeIn 0.4s ease-out forwards; }
+.hero-map .s1 { animation-delay: 0.3s; }
+.hero-map .s2 { animation-delay: 0.9s; }
+.hero-map .s3 { animation-delay: 1.5s; }
+.hero-map .s4 { animation-delay: 2.3s; }
+.hero-map .ring {
+  stroke-dasharray: 300;
+  stroke-dashoffset: 300;
+  animation: drawRing 1s 1.5s ease-out forwards;
+}
+.hero-map .sight {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: drawRing 0.5s 1.9s ease-in forwards;
+}
+@keyframes drawRing { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-map .step, .hero-map .ring, .hero-map .sight, .animate-fade-in, .animate-slide-up { animation: none; opacity: 1; stroke-dashoffset: 0; }
+  * { scroll-behavior: auto; }
 }

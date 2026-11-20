@@ -76,36 +76,37 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen font-sans bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-gray-900 via-valo-dark to-black text-white selection:bg-valo-red selection:text-white">
-      
-      {/* Navbar */}
-      <nav className="p-4 sm:p-6 border-b border-white/5 bg-black/60 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
-          <div 
-            onClick={() => { setData(null); setActiveParams(null); setError(null); setIsDevMode(false); }} 
-            className="flex items-center gap-3 cursor-pointer group"
-          >
-            <div className="w-8 h-8 bg-valo-red rounded-sm transform rotate-45 group-hover:rotate-90 transition-transform duration-500 shadow-[0_0_12px_#ff4655]"></div>
-            <span className="font-black text-section tracking-widest uppercase">ValoCoach</span>
-          </div>
+    <div className="min-h-screen font-sans text-fg selection:bg-ally selection:text-ink">
 
-          <div className="flex items-center gap-2.5">
-            {/* Dev Labeler Toggle */}
+      {/* Navbar */}
+      <nav className="px-4 sm:px-6 py-3 border-b border-line bg-ink/85 backdrop-blur-md sticky top-0 z-50">
+        <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
+          <button
+            onClick={() => { setData(null); setActiveParams(null); setError(null); setIsDevMode(false); }}
+            className="flex items-center gap-2.5 cursor-pointer"
+            aria-label="ValoCoach home"
+          >
+            <svg viewBox="0 0 24 24" className="w-7 h-7" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="none" className="stroke-ally" strokeWidth="2" />
+              <circle cx="12" cy="12" r="2.5" className="fill-ally" />
+              <path d="M12 1v5M12 18v5M1 12h5M18 12h5" className="stroke-ally" strokeWidth="2" />
+            </svg>
+            <span className="font-display text-section text-fg">ValoCoach</span>
+          </button>
+
+          <div className="flex items-center gap-2">
             <button
               onClick={() => setIsDevMode(prev => !prev)}
-              className={`text-min font-bold tracking-wider uppercase px-3.5 py-2 rounded-xl border transition-all cursor-pointer flex items-center gap-1.5 ${
-                isDevMode
-                  ? 'bg-valo-red/20 text-valo-red border-valo-red/50 shadow-[0_0_15px_#ff465530]'
-                  : 'bg-white/10 text-gray-300 border-white/10 hover:text-white hover:bg-white/15'
+              className={`text-secondary font-semibold px-3 py-1.5 rounded-md border transition-colors cursor-pointer whitespace-nowrap ${
+                isDevMode ? 'border-ally text-ally' : 'border-line text-muted hover:text-fg'
               }`}
             >
-              <span className="whitespace-nowrap">{isDevMode ? 'Back to report' : 'Round labeler'}</span>
+              {isDevMode ? 'Back to report' : 'Round labeler'}
             </button>
-
             {data && !isDevMode && (
-              <button 
+              <button
                 onClick={() => { setData(null); setActiveParams(null); }}
-                className="text-min font-bold tracking-widest uppercase px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 rounded-xl text-gray-300 hover:text-white transition-all cursor-pointer"
+                className="text-secondary font-semibold px-3 py-1.5 rounded-md border border-line text-muted hover:text-fg transition-colors cursor-pointer"
               >
                 New search
               </button>
@@ -117,22 +118,20 @@ function App() {
       {/* Main Content Area */}
       <main className="py-6 px-4 relative z-10">
         {error && (
-          <div className="max-w-xl mx-auto mb-6 animate-slide-up relative z-40">
-            <div className="bg-red-950/95 border-2 border-red-500/60 text-red-200 p-4 rounded-2xl flex items-start justify-between gap-3 shadow-2xl backdrop-blur-md">
+          <div role="alert" className="max-w-xl mx-auto mb-6 animate-slide-up relative z-40">
+            <div className="bg-panel border border-enemy/60 p-4 rounded-lg flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-valo-red shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-bold text-white text-secondary">System Notice</p>
-                  <p className="text-red-300 leading-relaxed text-min mt-1">
-                    {error.includes('502') || error.toLowerCase().includes('network error')
-                      ? 'Temporary server connection timeout. Connectivity restored—please try searching again.'
-                      : error}
-                  </p>
-                </div>
+                <AlertCircle className="w-5 h-5 text-enemy shrink-0 mt-0.5" />
+                <p className="text-secondary text-fg leading-relaxed">
+                  {error.includes('502') || error.toLowerCase().includes('network error')
+                    ? "Couldn't reach the server. Try again in a moment."
+                    : error}
+                </p>
               </div>
-              <button 
+              <button
                 onClick={() => setError(null)}
-                className="text-gray-400 hover:text-white text-min font-bold px-2 py-1 rounded-lg hover:bg-white/10 transition-all cursor-pointer"
+                aria-label="Dismiss"
+                className="text-muted hover:text-fg text-secondary px-2 py-1 rounded-md cursor-pointer"
               >
                 ✕
               </button>
@@ -143,19 +142,7 @@ function App() {
         {isDevMode ? (
           <DevTelemetryLabeler onBackToDashboard={() => setIsDevMode(false)} />
         ) : !data ? (
-          <>
-            <SearchHero onSearch={handleSearch} isLoading={isLoading} />
-            {/* Real status only: sync progress for a new player, otherwise the report is being built */}
-            {isLoading && !syncProgress && (
-              <p className="max-w-xl mx-auto mt-4 text-center text-secondary text-gray-300">Building your report…</p>
-            )}
-            {syncProgress && (
-              <div className="max-w-xl mx-auto mt-4 rounded-xl bg-gray-900/80 border border-white/10 p-4 text-body text-gray-200">
-                <div>First visit: fetching your recent matches ({syncProgress.processed || 0} of {syncProgress.total || 50}). This takes about a minute.</div>
-                <div className="mt-2 h-2 rounded bg-white/10 overflow-hidden"><div className="h-full bg-valo-red transition-all" style={{ width: `${syncProgress.percent || 0}%` }} /></div>
-              </div>
-            )}
-          </>
+            <SearchHero onSearch={handleSearch} isLoading={isLoading} syncProgress={syncProgress} />
         ) : (
           <Dashboard 
             data={data} 

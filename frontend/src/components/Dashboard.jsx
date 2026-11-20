@@ -312,91 +312,33 @@ export default function Dashboard({ data, isSwitching }) {
 
   const emptyText = measuredCount ? 'Nothing outside the normal range in this view.' : 'Not enough chances in this view yet. Try All roles or Both sides.';
   const tabs = [['debrief', 'Coach summary'], ['chat', 'Ask the coach'], ['economy', 'Economy'], ['trends', 'Trends'], ['details', 'All habits']];
-  const ROLE_SHADE = ['bg-fg/85', 'bg-fg/60', 'bg-fg/40', 'bg-fg/25'];
 
   return (
     <div className={`max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 animate-slide-up ${isSwitching ? 'opacity-60 pointer-events-none' : ''}`}>
 
-      {/* ---------- Row 1: who and which view | the one goal ---------- */}
-      <Tile className="lg:col-span-7 flex flex-col gap-5">
-        <div>
+      {/* ---------- Player bar: who, how much data, which view ---------- */}
+      <Tile className="lg:col-span-12 !py-4 flex flex-wrap items-center gap-x-10 gap-y-3">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="font-display text-title sm:text-[2.75rem] leading-none text-fg break-all">{player}</h1>
+            <h1 className="font-display text-title sm:text-[2.5rem] leading-none text-fg break-all">{player}</h1>
             <span className="text-secondary font-semibold text-ally border border-ally/50 rounded px-2 py-0.5">{actual_rank}</span>
           </div>
-          <p className="mt-2 text-secondary text-muted tabular-nums">
-            {analysis.total_matches_analyzed} matches analyzed{analysis.total_matches_skipped > 0 && `, ${analysis.total_matches_skipped} skipped (not ranked, unrated or premier)`}.
+          <p className="mt-1.5 text-secondary text-muted tabular-nums">
+            {analysis.total_matches_analyzed} matches analyzed{analysis.total_matches_skipped > 0 && `, ${analysis.total_matches_skipped} skipped`}
+            {roleTotal > 0 && `. ${ROLES.filter(r => roleMix[r]).map(r => `${r} ${roleMix[r]}`).join(', ')}`}.
           </p>
         </div>
-        {roleTotal > 0 && (
-          <div>
-            <div className="flex h-2.5 rounded-full overflow-hidden" aria-hidden="true">
-              {ROLES.filter(r => roleMix[r]).map((r, i) => <div key={r} className={ROLE_SHADE[i]} style={{ width: `${(100 * roleMix[r]) / roleTotal}%` }} />)}
-            </div>
-            <p className="mt-2 text-secondary text-fg/85 tabular-nums">
-              {ROLES.filter(r => roleMix[r]).map(r => `${r} ${roleMix[r]}`).join(', ')} matches
-            </p>
-          </div>
-        )}
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3 lg:ml-auto">
           <Seg label="Role" value={role} onChange={v => setView(setRole, v)} options={[['all', 'All roles'], ...ROLES.map(r => [r, r])]} />
           <Seg label="Side" value={side} onChange={v => setView(setSide, v)} options={[['both', 'Both sides'], ['attack', 'Attack'], ['defense', 'Defense']]} />
         </div>
-        <p className="text-min text-muted -mt-2">Every number is compared with players on the same role and side in your own matches.</p>
       </Tile>
 
-      <Tile className="lg:col-span-5 flex flex-col">
-        <h2 className="font-display text-section text-fg">Next session</h2>
-        {focusHabit ? (
-          <>
-            <p className="mt-3 font-display text-[clamp(3rem,6vw,4.5rem)] leading-none tabular-nums">
-              {focusHabit.polarity === 'flaw'
-                ? <><span className="text-warn">{focusHabit.ratePct}%</span> <span className="text-section text-muted">to</span> <span className="text-fg">{focusHabit.peer_baseline.p0_pct}%</span></>
-                : <span className="text-ally">{focusHabit.ratePct}%+</span>}
-            </p>
-            <p className="mt-4 text-body text-fg">
-              {focusHabit.polarity === 'flaw' ? 'Bring' : 'Keep'} <b>{nameOf(focusHabit).toLowerCase()}</b> as {focusHabit.role} on {focusHabit.side} {focusHabit.polarity === 'flaw' ? 'down to other players’ level' : 'at this level'} over your next 10 matches.
-            </p>
-            {!isShown(focusHabit) && <p className="mt-1 text-secondary text-muted">Not a proven habit yet, so treat it as a check, not a fix.</p>}
-            {ht && ht.cell === focusHabit.cell && ht.verdict !== 'not enough data' && (
-              <p className="mt-1 text-secondary text-muted">Last {trends.matches_count} matches: {ht.older.rate_pct}% then {ht.newer.rate_pct}% ({ht.verdict}).</p>
-            )}
-            {focusHabit.moments?.length > 0 && <button onClick={() => select(focusHabit.cell, true)}
-              className="btn-step mt-6 self-start min-h-11 inline-flex items-center gap-2 rounded-md bg-ally text-ink px-4 text-secondary font-bold cursor-pointer">
-              <MapPin className="w-4 h-4" aria-hidden="true" /> See these rounds on the map
-            </button>}
-          </>
-        ) : <p className="mt-3 text-body text-muted">Nothing in this view stands out enough to set a goal. Play more matches here or pick another view.</p>}
-      </Tile>
-
-      {/* ---------- Row 2: strengths | work on ---------- */}
-      <Tile className="lg:col-span-6 space-y-4">
-        <h2 className="font-display text-title text-ally">Strengths</h2>
-        {strengths.length || leadStrength ? (
-          <div className={`grid grid-cols-1 gap-4 ${strengths.length > 1 ? '2xl:grid-cols-2' : ''}`}>
-            {(strengths.length ? strengths : [leadStrength]).map(h => (
-              <HabitCard key={h.cell} h={h} note={strengths.length ? null : 'Not a pattern yet. Where you are most ahead.'} active={active === h.cell} onShow={() => select(h.cell, true)} />
-            ))}
-          </div>
-        ) : <Empty>{emptyText}</Empty>}
-      </Tile>
-
-      <Tile className="lg:col-span-6 space-y-4">
-        <h2 className="font-display text-title text-warn">Work on</h2>
-        {flaws.length || watchFlaw ? (
-          <div className={`grid grid-cols-1 gap-4 ${flaws.length > 1 ? '2xl:grid-cols-2' : ''}`}>
-            {(flaws.length ? flaws : [watchFlaw]).map(h => (
-              <HabitCard key={h.cell} h={h} note={flaws.length ? null : 'Not a pattern yet. The closest one to watch.'} active={active === h.cell} onShow={() => select(h.cell, true)} />
-            ))}
-          </div>
-        ) : <Empty>{emptyText}</Empty>}
-      </Tile>
-
-      {/* ---------- Row 3: the map gets the width, the detail column explains it ---------- */}
-      <Tile className="lg:col-span-12">
-        <div ref={stageRef} className="scroll-mt-24 grid grid-cols-1 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-6">
-          <div className="space-y-3 min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* ---------- First screen: the map, what it shows, and the one goal ---------- */}
+      <div ref={stageRef} className="lg:col-span-12 scroll-mt-24 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] gap-5 items-start">
+        <Tile className="lg:col-span-2 xl:col-span-1">
+          <div className="space-y-3 min-w-0 xl:w-fit">
+            <div className="flex flex-wrap items-center gap-3">
               <Seg label="Map layer" value={layerSeg} onChange={v => v !== 'habit' && select(v)}
                 options={[...(selHabit ? [['habit', nameOf(selHabit)]] : []), ['layer:deaths', 'Where you died'], ['layer:kills', 'Where you got kills']]} />
             </div>
@@ -410,12 +352,14 @@ export default function Dashboard({ data, isSwitching }) {
                 ))}
               </div>
             )}
-            {/* square map, as wide as the column allows without growing past the screen height */}
-            <div className="mx-auto w-full max-w-[max(340px,calc(100svh-200px))]">
+            {/* square map, sized so the whole thing fits on the first screen */}
+            <div className="mx-auto w-full max-w-[max(340px,calc(100svh-380px))] xl:w-[clamp(340px,calc(100svh-380px),780px)]">
               <MapStage mapKey={mapKey} points={points} tone={tone} interactive={!!selHabit} picked={pickedIdx} onPick={setPicked} />
             </div>
           </div>
+        </Tile>
 
+        <Tile>
           <div className="space-y-5 min-w-0">
             <div>
               <h2 className="font-display text-title text-fg">{selHabit ? nameOf(selHabit) : layer === 'deaths' ? 'Where you died' : 'Where you got kills'}</h2>
@@ -430,7 +374,7 @@ export default function Dashboard({ data, isSwitching }) {
             {selHabit && (
               <div className="space-y-2">
                 <CompareBars h={selHabit} />
-                <p className="text-min text-muted tabular-nums">{selHabit.k} of {selHabit.n} chances, {evidenceOf(selHabit.n).toLowerCase()}.{selHabit.moments?.length < selHabit.k && ` The map shows ${selHabit.moments.length}.`}</p>
+                <p className="text-min text-muted tabular-nums">{selHabit.k} of {selHabit.n} chances, {evidenceOf(selHabit.n).toLowerCase()}.{selHabit.moments?.length < selHabit.k && ` The map shows ${selHabit.moments.length}.`} Players like you: same role and side, in your own matches.</p>
               </div>
             )}
 
@@ -467,7 +411,54 @@ export default function Dashboard({ data, isSwitching }) {
               <p className="text-secondary text-muted">Positions are recorded only at the moment of each kill, so this shows where fights ended, not your full path.</p>
             )}
           </div>
-        </div>
+        </Tile>
+
+      <Tile className="flex flex-col">
+        <h2 className="font-display text-section text-fg">Next session</h2>
+        {focusHabit ? (
+          <>
+            <p className="mt-3 font-display text-[clamp(3rem,6vw,4.5rem)] leading-none tabular-nums">
+              {focusHabit.polarity === 'flaw'
+                ? <><span className="text-warn">{focusHabit.ratePct}%</span> <span className="text-section text-muted">to</span> <span className="text-fg">{focusHabit.peer_baseline.p0_pct}%</span></>
+                : <span className="text-ally">{focusHabit.ratePct}%+</span>}
+            </p>
+            <p className="mt-4 text-body text-fg">
+              {focusHabit.polarity === 'flaw' ? 'Bring' : 'Keep'} <b>{nameOf(focusHabit).toLowerCase()}</b> as {focusHabit.role} on {focusHabit.side} {focusHabit.polarity === 'flaw' ? 'down to other players’ level' : 'at this level'} over your next 10 matches.
+            </p>
+            {!isShown(focusHabit) && <p className="mt-1 text-secondary text-muted">Not a proven habit yet, so treat it as a check, not a fix.</p>}
+            {ht && ht.cell === focusHabit.cell && ht.verdict !== 'not enough data' && (
+              <p className="mt-1 text-secondary text-muted">Last {trends.matches_count} matches: {ht.older.rate_pct}% then {ht.newer.rate_pct}% ({ht.verdict}).</p>
+            )}
+            {focusHabit.moments?.length > 0 && <button onClick={() => select(focusHabit.cell, true)}
+              className="btn-step mt-6 self-start min-h-11 inline-flex items-center gap-2 rounded-md bg-ally text-ink px-4 text-secondary font-bold cursor-pointer">
+              <MapPin className="w-4 h-4" aria-hidden="true" /> See these rounds on the map
+            </button>}
+          </>
+        ) : <p className="mt-3 text-body text-muted">Nothing in this view stands out enough to set a goal. Play more matches here or pick another view.</p>}
+      </Tile>
+      </div>
+
+      {/* ---------- Row 2: strengths | work on ---------- */}
+      <Tile className="lg:col-span-6 space-y-4">
+        <h2 className="font-display text-title text-ally">Strengths</h2>
+        {strengths.length || leadStrength ? (
+          <div className={`grid grid-cols-1 gap-4 ${strengths.length > 1 ? '2xl:grid-cols-2' : ''}`}>
+            {(strengths.length ? strengths : [leadStrength]).map(h => (
+              <HabitCard key={h.cell} h={h} note={strengths.length ? null : 'Not a pattern yet. Where you are most ahead.'} active={active === h.cell} onShow={() => select(h.cell, true)} />
+            ))}
+          </div>
+        ) : <Empty>{emptyText}</Empty>}
+      </Tile>
+
+      <Tile className="lg:col-span-6 space-y-4">
+        <h2 className="font-display text-title text-warn">Work on</h2>
+        {flaws.length || watchFlaw ? (
+          <div className={`grid grid-cols-1 gap-4 ${flaws.length > 1 ? '2xl:grid-cols-2' : ''}`}>
+            {(flaws.length ? flaws : [watchFlaw]).map(h => (
+              <HabitCard key={h.cell} h={h} note={flaws.length ? null : 'Not a pattern yet. The closest one to watch.'} active={active === h.cell} onShow={() => select(h.cell, true)} />
+            ))}
+          </div>
+        ) : <Empty>{emptyText}</Empty>}
       </Tile>
 
       {/* ---------- Row 4: everything else ---------- */}

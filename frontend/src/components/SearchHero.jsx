@@ -6,46 +6,39 @@ const REPORT_PARTS = [
   ['Strengths', 'border-ally', 'Habits you do more often than players like you, with the rounds that show it.'],
   ['Work on', 'border-warn', 'Mistakes that keep repeating. Flagged only once there is enough evidence.'],
   ['Next session', 'border-fg', 'One goal you can measure over your next 10 matches.'],
-  ['Death map', 'border-enemy', 'Where you die and get kills on each map, split by side and role.']
+  ['On the map', 'border-enemy', 'Click any habit to see every round it happened in, plotted where you stood.']
 ];
 
 // Illustration only, not player data: one death outside trade range, drawn over the real Ascent minimap.
 function HeroMap() {
   const [imgOk, setImgOk] = useState(true);
   return (
-    <figure className="hero-map relative w-full max-w-md mx-auto lg:mx-0">
-      <div className="relative aspect-square rounded-lg border border-line bg-panel/80 overflow-hidden">
+    <div className="hero-map absolute inset-0 pointer-events-none" aria-hidden="true">
+      <div className="absolute aspect-square w-[130vw] -right-[30vw] -top-[20vw] lg:opacity-100 lg:w-[min(1150px,88vw)] lg:-right-[8vw] lg:top-1/2 lg:-translate-y-1/2">
         {imgOk && (
           <img src={MAP_CONFIG.ascent.icon} alt="" onError={() => setImgOk(false)}
-            className="absolute inset-0 w-full h-full object-contain opacity-45 [filter:grayscale(1)_brightness(1.4)]" />
+            className="absolute inset-0 w-full h-full object-contain opacity-30 [filter:grayscale(1)_brightness(1.5)]" />
         )}
-        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full" role="img"
-          aria-label="Example round: a player dies with both teammates more than 15 metres away, so nobody can trade the kill.">
-          {/* teammates, far away */}
+        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full">
           <g className="step s1">
-            <circle cx="30" cy="70" r="2.6" className="fill-ally" />
-            <circle cx="36" cy="76" r="2.6" className="fill-ally" />
+            <circle cx="30" cy="70" r="1.3" className="fill-ally" />
+            <circle cx="36" cy="76" r="1.3" className="fill-ally" />
           </g>
-          {/* you */}
           <g className="step s1">
-            <circle cx="62" cy="38" r="3.2" className="fill-ally" />
-            <circle cx="62" cy="38" r="4.6" fill="none" className="stroke-ally" strokeWidth="0.6" />
+            <circle cx="62" cy="38" r="1.6" className="fill-ally" />
+            <circle cx="62" cy="38" r="2.6" fill="none" className="stroke-ally" strokeWidth="0.3" />
           </g>
-          {/* enemy */}
-          <circle cx="74" cy="22" r="2.8" className="step s2 fill-enemy" />
-          {/* 15 m trade range around you: empty */}
-          <circle cx="62" cy="38" r="12" fill="none" className="ring stroke-ally" strokeWidth="0.5" strokeDasharray="300" opacity="0.8" />
-          <line x1="74" y1="22" x2="63.5" y2="36" className="sight stroke-enemy" strokeWidth="0.6" />
-          {/* death */}
-          <g className="step s4 stroke-enemy" strokeWidth="1.1" strokeLinecap="round">
-            <line x1="59" y1="35" x2="65" y2="41" /><line x1="65" y1="35" x2="59" y2="41" />
+          <circle cx="74" cy="22" r="1.4" className="step s2 fill-enemy" />
+          <circle cx="62" cy="38" r="12" fill="none" className="ring stroke-ally" strokeWidth="0.3" strokeDasharray="300" opacity="0.8" />
+          <line x1="74" y1="22" x2="63" y2="36.6" className="sight stroke-enemy" strokeWidth="0.35" />
+          <g className="step s4 stroke-enemy" strokeWidth="0.6" strokeLinecap="round">
+            <line x1="60.2" y1="36.2" x2="63.8" y2="39.8" /><line x1="63.8" y1="36.2" x2="60.2" y2="39.8" />
           </g>
         </svg>
       </div>
-      <figcaption className="mt-3 text-secondary text-muted max-w-sm">
-        Example: you died with no teammate inside 15 m, so nobody could trade you. ValoCoach counts how often this happens across your matches.
-      </figcaption>
-    </figure>
+      {/* scrim keeps the copy readable over the map */}
+      <div className="absolute inset-0 bg-gradient-to-t from-ink from-45% via-ink/70 to-transparent lg:bg-gradient-to-r lg:from-ink lg:from-30% lg:via-ink/60 lg:via-50% lg:to-transparent" />
+    </div>
   );
 }
 
@@ -62,14 +55,15 @@ export default function SearchHero({ onSearch, isLoading, syncProgress }) {
   };
 
   return (
-    <div className="max-w-6xl mx-auto animate-fade-in">
-      <section className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-10 lg:gap-14 items-center pt-6 sm:pt-12 pb-12">
-        <div className="text-left min-w-0">
-          <h1 className="font-display text-display text-fg max-w-[12ch]">
+    <div className="-mx-4 -mt-6 animate-fade-in">
+      <section className="relative overflow-hidden min-h-[calc(100svh-61px)] flex items-end lg:items-center">
+        <HeroMap />
+        <div className="relative w-full max-w-6xl mx-auto px-4 pt-56 pb-12 lg:py-16">
+          <h1 className="font-display text-display text-fg max-w-[11ch]">
             Find the habits that cost you rounds.
           </h1>
-          <p className="mt-5 text-body text-muted max-w-xl">
-            Enter your Riot ID. ValoCoach reads your last 50 competitive, unrated and premier matches and compares every fight with players on the same role and side in your own lobbies.
+          <p className="mt-5 text-body text-fg/85 max-w-lg">
+            Enter your Riot ID. ValoCoach reads your last 50 competitive, unrated and premier matches, compares every fight with players on the same role and side in your own lobbies, and shows you where it happened on the map.
           </p>
 
           <form onSubmit={handleSubmit} className="mt-8 max-w-xl">
@@ -120,11 +114,12 @@ export default function SearchHero({ onSearch, isLoading, syncProgress }) {
             )}
           </form>
         </div>
-
-        <HeroMap />
+        <p className="hidden lg:block absolute right-6 bottom-6 max-w-xs text-min text-muted text-right">
+          Example: you died with no teammate inside 15 m, so nobody could trade you. ValoCoach counts how often this happens across your matches.
+        </p>
       </section>
 
-      <section aria-labelledby="report-parts" className="pb-10">
+      <section aria-labelledby="report-parts" className="max-w-6xl mx-auto px-4 py-12">
         <h2 id="report-parts" className="font-display text-title text-fg mb-5">What your report shows</h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-6">
           {REPORT_PARTS.map(([title, border, text]) => (

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { ChevronDown, ChevronUp, Send, Loader2, Film } from 'lucide-react';
-import MapHeatmap from './MapHeatmap';
+import { ChevronLeft, ChevronRight, Send, Loader2 } from 'lucide-react';
+import MapStage from './MapStage';
+import { MAP_CONFIG } from '../utils/mapUtils';
 
 // Only tiers that beat same-role, same-side peers count as habits; "occasional" is normal play.
 const isShown = h => (h.tier === 'pattern' || h.tier === 'strong habit') && h.k > 0;
@@ -50,54 +51,6 @@ function CompareBars({ h }) {
       {bar('You', h.ratePct, h.polarity === 'flaw' ? 'bg-warn' : 'bg-ally')}
       {bar('Players like you', peer, 'bg-muted')}
     </div>
-  );
-}
-
-function Moments({ cues }) {
-  if (!cues?.length) return <p className="text-secondary text-muted">No replay moments saved for this one.</p>;
-  return (
-    <ul className="space-y-1.5">
-      {cues.map((c, i) => (
-        <li key={i} className="text-secondary text-fg/85 flex flex-wrap gap-x-2">
-          <Film className="w-4 h-4 text-muted mt-0.5" />
-          <span className="tabular-nums">{fmtDate(c.playedAt || c.played_at)}</span>
-          <span>{c.map}</span>
-          <span>{c.agent}</span>
-          {c.score && <span className="tabular-nums">{c.score}</span>}
-          <span className="text-fg">Round {c.round}, {c.clockTime || c.clock_display}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function HabitCard({ h, label }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className={`rounded-lg bg-ink/60 border border-line border-l-2 ${h.polarity === 'flaw' ? 'border-l-warn' : 'border-l-ally'} p-4 space-y-3`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="text-body font-semibold text-fg">{nameOf(h)} <span className="text-secondary font-normal text-muted">as {h.role} on {h.side}</span></div>
-        <span className="text-min text-fg/85 bg-line/60 rounded px-2 py-0.5">{label || evidenceOf(h.n)}</span>
-      </div>
-      <p className="text-secondary text-fg/85">{sentenceOf(h)}</p>
-      <CompareBars h={h} />
-      <button onClick={() => setOpen(o => !o)} className="text-secondary text-fg/85 hover:text-fg flex items-center gap-1">
-        {open ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />} Show me ({h.exampleCues?.length || 0} replay moments)
-      </button>
-      {open && <Moments cues={h.exampleCues} />}
-    </div>
-  );
-}
-
-function Panel({ title, children, right, accent }) {
-  return (
-    <section className="glass-panel p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className={`font-display text-title ${accent || 'text-fg'}`}>{title}</h2>
-        {right}
-      </div>
-      {children}
-    </section>
   );
 }
 
@@ -184,7 +137,7 @@ function TrendsTab({ trends, session }) {
   );
 }
 
-function DetailsTab({ habits }) {
+function DetailsTab({ habits, onSelect }) {
   const rows = habits.filter(h => h.tier !== 'not applicable for role' && h.tier !== 'not enough data' && h.polarity !== 'info' && h.n >= 15);
   if (!rows.length) return <Empty>Not enough chances yet in any role and side.</Empty>;
   return (
@@ -196,7 +149,7 @@ function DetailsTab({ habits }) {
         <tbody>
           {rows.map(h => (
             <tr key={h.cell} className="border-t border-line/60">
-              <td className="py-2 pr-3 text-fg">{nameOf(h)}</td>
+              <td className="py-2 pr-3"><button onClick={() => onSelect(h.cell)} className="text-fg underline decoration-line underline-offset-4 hover:decoration-ally cursor-pointer text-left">{nameOf(h)}</button></td>
               <td className="pr-3 text-fg/85">{h.role} · {h.side}</td>
               <td className="pr-3 text-right">{h.ratePct}%</td>
               <td className="pr-3 text-right text-fg/85">{h.peer_baseline?.p0_pct != null ? `${h.peer_baseline.p0_pct}%` : 'n/a'}</td>
@@ -208,13 +161,12 @@ function DetailsTab({ habits }) {
           ))}
         </tbody>
       </table>
-      <p className="text-min text-muted mt-2">"Peers" are the other players in your own matches who played the same role on the same side.</p>
+      <p className="text-min text-muted mt-2">Click a habit to see it on the map. "Peers" are the other players in your own matches who played the same role on the same side.</p>
     </div>
   );
 }
 
 function Chat({ analysis }) {
-  const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -235,12 +187,7 @@ function Chat({ analysis }) {
     }
   };
   return (
-    <section className="glass-panel p-5 space-y-3">
-      <button onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between font-display text-title text-fg">
-        Ask the coach {open ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-      </button>
-      {open && (
-        <>
+    <div className="space-y-3">
           <p className="text-secondary text-muted">Answers come only from your match data. If something isn't in it, the coach says so.</p>
           <div className="flex flex-wrap gap-2">
             {['What should I work on first?', 'Show me a round where I traded well', 'Where do I die most on defense?'].map(q => (
@@ -257,15 +204,43 @@ function Chat({ analysis }) {
             <input value={input} onChange={e => setInput(e.target.value)} placeholder="Ask about your rounds, habits or deaths" className="flex-1 min-w-0 bg-ink/70 border border-line rounded-lg px-3 py-2 text-body" />
             <button className="bg-ally text-ink hover:brightness-110 rounded-lg px-3" aria-label="Send"><Send className="w-4 h-4" /></button>
           </form>
-        </>
-      )}
-    </section>
+    </div>
   );
 }
 
-export default function Dashboard({ data, onSwitchContext, isSwitching }) {
+const OUTCOME = { death: 'You died here.', kill: 'You got a kill from here.' };
+
+/** One row in the left rail: a habit (big rate vs peers) or a map layer. */
+function RailItem({ active, onClick, accent, title, sub, value, valueSub, note }) {
+  return (
+    <button onClick={onClick} aria-pressed={active}
+      className={`w-full text-left rounded-md border-l-2 ${accent} px-3 py-2.5 flex items-center gap-3 cursor-pointer transition-colors ${active ? 'bg-line' : 'hover:bg-line/50'}`}>
+      <span className="flex-1 min-w-0">
+        <span className="block text-body font-semibold text-fg">{title}</span>
+        <span className="block text-min text-muted">{sub}{note && <>, <span className="text-fg/85">{note}</span></>}</span>
+      </span>
+      {value != null && (
+        <span className="text-right shrink-0">
+          <span className="block font-display text-section text-fg tabular-nums">{value}</span>
+          {valueSub && <span className="block text-min text-muted tabular-nums">{valueSub}</span>}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function RailGroup({ title, accent, children }) {
+  return (
+    <div className="space-y-1">
+      <h2 className={`font-display text-section ${accent}`}>{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+export default function Dashboard({ data, isSwitching }) {
   const { analysis, debrief } = data;
-  const { player, actual_rank, trends, spatial_data, session_analytics, economy_analytics, context } = analysis;
+  const { player, actual_rank, trends, spatial_data, session_analytics, economy_analytics } = analysis;
   const habits = analysis.habits || [];
   const [role, setRole] = useState('all');
   const [side, setSide] = useState('both');
@@ -284,100 +259,172 @@ export default function Dashboard({ data, onSwitchContext, isSwitching }) {
   const measuredCount = viewHabits.filter(h => h.n >= 15 && h.polarity !== 'info' && h.tier !== 'not applicable for role' && h.tier !== 'not enough data').length;
   // Same rule as the backend's next_focus, applied to the current view: proven flaw > closest flaw > proven strength
   const focusHabit = flaws[0] || watchFlaw || strengths[0];
-  const focus = focusHabit && {
-    type: focusHabit.polarity === 'flaw' ? 'reduce' : 'keep',
-    cell: focusHabit.cell, title: focusHabit.title, role: focusHabit.role, side: focusHabit.side,
-    current_pct: focusHabit.ratePct,
-    target_pct: focusHabit.polarity === 'flaw' ? focusHabit.peer_baseline.p0_pct : focusHabit.ratePct,
-    proven: isShown(focusHabit)
-  };
-  const normalRange = `All ${measuredCount} measured habits in this view are within the normal range of players like you. The All habits tab has every number.`;
-  const ht = trends?.habit_trend;
   const roleMix = analysis.role_mix || {};
-  const matchesInView = role === 'all' ? analysis.total_matches_analyzed : (roleMix[role] || 0);
+  const ht = trends?.habit_trend;
 
-  const tabs = [['debrief', 'Coach summary'], ['map', 'Map'], ['economy', 'Economy'], ['trends', 'Trends'], ['details', 'All habits']];
+  // ---- map selection: a habit's moments, or a layer of all deaths / kills ----
+  const [sel, setSel] = useState(() => (focusHabit || leadStrength)?.cell || 'layer:deaths');
+  const [mapPick, setMapPick] = useState(null); // null = map with the most points
+  const [picked, setPicked] = useState(0);
+  const stageRef = React.useRef(null);
+  const select = key => {
+    setSel(key); setMapPick(null); setPicked(0);
+    if (window.innerWidth < 1024) stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const selHabit = habits.find(h => h.cell === sel);
+  const layer = sel.startsWith('layer:') ? sel.slice(6) : null;
+  const layerPoints = layer ? (spatial_data?.[layer] || []).filter(e => (role === 'all' || e.role === role) && (side === 'both' || e.side === side)) : [];
+  const allPoints = (selHabit ? selHabit.moments || [] : layerPoints).filter(e => MAP_CONFIG[(e.map || '').toLowerCase()]);
+  const mapCounts = Object.entries(allPoints.reduce((acc, e) => { const k = e.map.toLowerCase(); acc[k] = (acc[k] || 0) + 1; return acc; }, {})).sort((a, b) => b[1] - a[1]);
+  const mapKey = mapCounts.some(([k]) => k === mapPick) ? mapPick : mapCounts[0]?.[0];
+  const points = allPoints.filter(e => e.map.toLowerCase() === mapKey);
+  const moment = selHabit && points[Math.min(picked, points.length - 1)];
+  const tone = selHabit ? (selHabit.polarity === 'flaw' ? 'warn' : 'ally') : layer === 'deaths' ? 'enemy' : 'ally';
+
+  const habitRow = (h, note) => (
+    <RailItem key={h.cell} active={sel === h.cell} onClick={() => select(h.cell)}
+      accent={h.polarity === 'flaw' ? 'border-warn' : 'border-ally'}
+      title={nameOf(h)} sub={`${h.role} on ${h.side}`} note={note}
+      value={`${h.ratePct}%`} valueSub={h.peer_baseline?.p0_pct != null ? `vs ${h.peer_baseline.p0_pct}%` : null} />
+  );
+  const empty = <p className="text-secondary text-muted px-3 py-2">{measuredCount ? 'Nothing outside the normal range here.' : 'Not enough chances in this view yet.'}</p>;
+
+  const tabs = [['debrief', 'Coach summary'], ['chat', 'Ask the coach'], ['economy', 'Economy'], ['trends', 'Trends'], ['details', 'All habits']];
+  const selectCls = 'bg-ink/70 border border-line rounded-md px-2.5 py-1.5 text-secondary text-fg';
 
   return (
-    <div className={`max-w-6xl mx-auto space-y-5 animate-slide-up ${isSwitching ? 'opacity-60 pointer-events-none' : ''}`}>
-      {/* Header */}
-      <section className="glass-panel p-5 space-y-3">
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h1 className="font-display text-title sm:text-[2.5rem] text-fg break-all">{player}</h1>
-          <span className="text-body font-semibold text-ally border border-ally/50 rounded px-2 py-0.5">{actual_rank}</span>
-        </div>
-        <p className="text-secondary text-fg/85 tabular-nums">
-          {analysis.total_matches_analyzed} matches analyzed
-          {analysis.total_matches_skipped > 0 && ` · ${analysis.total_matches_skipped} skipped (not competitive, unrated or premier)`}
-          {' · '}{Object.entries(roleMix).sort((a, b) => b[1] - a[1]).map(([r, n]) => `${r} ${n}`).join(', ')}
-        </p>
-        <div className="flex flex-wrap gap-2 pt-1">
-          <select value={role} onChange={e => setRole(e.target.value)} className="bg-ink/70 border border-line rounded-lg px-3 py-1.5 text-secondary" aria-label="Role filter">
-            <option value="all">All roles</option>
-            {ROLES.map(r => <option key={r} value={r}>{r} ({roleMix[r] || 0} matches)</option>)}
-          </select>
-          <select value={side} onChange={e => setSide(e.target.value)} className="bg-ink/70 border border-line rounded-lg px-3 py-1.5 text-secondary" aria-label="Side filter">
-            <option value="both">Attack and defense</option>
-            <option value="attack">Attack</option>
-            <option value="defense">Defense</option>
-          </select>
-          <span className="text-secondary text-muted self-center">{matchesInView} matches in this view. You are compared with players on the same role and side in your own matches.</span>
-        </div>
-      </section>
+    <div className={`max-w-7xl mx-auto animate-slide-up ${isSwitching ? 'opacity-60 pointer-events-none' : ''}`}>
+      <div className="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-5 items-start">
 
-      {/* Your report */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <Panel title="Strengths" accent="text-ally">
-          {strengths.length ? strengths.map(h => <HabitCard key={h.cell} h={h} />)
-            : leadStrength ? (<><p className="text-secondary text-muted">Nothing proven yet. Where you're most ahead:</p><HabitCard h={leadStrength} label="Not a pattern yet" /></>)
-              : <Empty>{measuredCount ? normalRange : 'Not enough chances in this view yet.'}</Empty>}
-        </Panel>
-        <Panel title="Work on" accent="text-warn">
-          {flaws.length ? flaws.map(h => <HabitCard key={h.cell} h={h} />)
-            : watchFlaw ? (<><p className="text-secondary text-muted">No proven weak habit. Closest one to watch:</p><HabitCard h={watchFlaw} label="Not a pattern yet" /></>)
-              : <Empty>{measuredCount ? normalRange : 'Not enough chances in this view yet.'}</Empty>}
-        </Panel>
-        <Panel title="Next session">
-          {focus ? (
-            <div className="space-y-3">
-              <div className="font-display text-[3rem] leading-none tabular-nums" aria-hidden="true">
-                {focus.type === 'reduce'
-                  ? <><span className="text-warn">{focus.current_pct}%</span> <span className="text-section text-muted">to</span> <span className="text-fg">{focus.target_pct}%</span></>
-                  : <span className="text-ally">{focus.current_pct}%+</span>}
-              </div>
-              <p className="text-body text-fg">
-                {focus.type === 'reduce'
-                  ? <>Bring <b>{focus.title.toLowerCase()}</b> as {focus.role} on {focus.side} from <b className="tabular-nums">{focus.current_pct}%</b> to <b className="tabular-nums">{focus.target_pct}%</b> or lower.</>
-                  : <>Keep <b>{focus.title.toLowerCase()}</b> as {focus.role} on {focus.side} at <b className="tabular-nums">{focus.current_pct}%</b> or higher.</>}
-              </p>
-              <p className="text-secondary text-muted">Measured over your next 10 matches.{focus.proven === false && ' This one is not a proven habit yet, so treat it as a check, not a fix.'}</p>
-              {ht && ht.cell === focus.cell && ht.verdict !== 'not enough data' && (
-                <p className="text-secondary text-fg/85">Last {trends.matches_count} matches: {ht.older.rate_pct}% then {ht.newer.rate_pct}% ({ht.verdict}).</p>
+        {/* ---------- Left rail ---------- */}
+        <aside className="glass-panel p-4 space-y-5 lg:sticky lg:top-20">
+          <div>
+            <h1 className="font-display text-title text-fg break-all">{player}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <span className="text-secondary font-semibold text-ally border border-ally/50 rounded px-2 py-0.5">{actual_rank}</span>
+              <span className="text-secondary text-muted tabular-nums">{analysis.total_matches_analyzed} matches analyzed</span>
+            </div>
+            {analysis.total_matches_skipped > 0 && <p className="mt-1 text-min text-muted">{analysis.total_matches_skipped} skipped (not competitive, unrated or premier).</p>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <select value={role} onChange={e => setRole(e.target.value)} className={selectCls} aria-label="Role filter">
+                <option value="all">All roles</option>
+                {ROLES.map(r => <option key={r} value={r}>{r} ({roleMix[r] || 0})</option>)}
+              </select>
+              <select value={side} onChange={e => setSide(e.target.value)} className={selectCls} aria-label="Side filter">
+                <option value="both">Both sides</option>
+                <option value="attack">Attack</option>
+                <option value="defense">Defense</option>
+              </select>
+            </div>
+            <p className="mt-2 text-min text-muted">Compared with players on the same role and side in your own matches.</p>
+          </div>
+
+          <RailGroup title="Strengths" accent="text-ally">
+            {strengths.length ? strengths.map(h => habitRow(h)) : leadStrength ? habitRow(leadStrength, 'not a pattern yet') : empty}
+          </RailGroup>
+
+          <RailGroup title="Work on" accent="text-warn">
+            {flaws.length ? flaws.map(h => habitRow(h)) : watchFlaw ? habitRow(watchFlaw, 'closest to watch') : empty}
+          </RailGroup>
+
+          {focusHabit && (
+            <div className="rounded-md bg-ink/60 border border-line p-3">
+              <h2 className="font-display text-section text-fg">Next session</h2>
+              <button onClick={() => select(focusHabit.cell)} className="mt-1 text-left cursor-pointer">
+                <span className="block font-display text-[2.5rem] leading-none tabular-nums">
+                  {focusHabit.polarity === 'flaw'
+                    ? <><span className="text-warn">{focusHabit.ratePct}%</span> <span className="text-section text-muted">to</span> <span className="text-fg">{focusHabit.peer_baseline.p0_pct}%</span></>
+                    : <span className="text-ally">{focusHabit.ratePct}%+</span>}
+                </span>
+                <span className="block mt-1 text-secondary text-fg">
+                  {focusHabit.polarity === 'flaw' ? 'Bring' : 'Keep'} {nameOf(focusHabit).toLowerCase()} as {focusHabit.role} on {focusHabit.side} {focusHabit.polarity === 'flaw' ? 'down to players like you' : 'at this level'} over your next 10 matches.
+                </span>
+              </button>
+              {!isShown(focusHabit) && <p className="mt-1 text-min text-muted">Not a proven habit yet, so treat it as a check, not a fix.</p>}
+              {ht && ht.cell === focusHabit.cell && ht.verdict !== 'not enough data' && (
+                <p className="mt-1 text-min text-muted">Last {trends.matches_count} matches: {ht.older.rate_pct}% then {ht.newer.rate_pct}% ({ht.verdict}).</p>
               )}
             </div>
-          ) : <Empty>Nothing in this view stands out enough to set a goal. Play more matches here or pick another view.</Empty>}
-        </Panel>
+          )}
+
+          <RailGroup title="Map layers" accent="text-fg">
+            <RailItem active={sel === 'layer:deaths'} onClick={() => select('layer:deaths')} accent="border-enemy" title="Where you died" sub="Every death in this view" />
+            <RailItem active={sel === 'layer:kills'} onClick={() => select('layer:kills')} accent="border-ally" title="Where you got kills" sub="Where you stood when you fired" />
+          </RailGroup>
+        </aside>
+
+        {/* ---------- Map stage ---------- */}
+        <section ref={stageRef} className="glass-panel p-4 sm:p-5 space-y-4 scroll-mt-20">
+          <div>
+            <h2 className="font-display text-title text-fg">{selHabit ? nameOf(selHabit) : layer === 'deaths' ? 'Where you died' : 'Where you got kills'}</h2>
+            <p className="text-secondary text-fg/85 max-w-3xl">
+              {selHabit ? sentenceOf(selHabit) : layer === 'deaths'
+                ? 'Each dot is one death. Numbered rings are the spots you died most often.'
+                : 'Each dot is where you stood when you got a kill. Numbered rings are your most common spots.'}
+            </p>
+          </div>
+
+          {mapCounts.length > 0 && (
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Map">
+              {mapCounts.map(([k, n]) => (
+                <button key={k} role="tab" aria-selected={k === mapKey} onClick={() => { setMapPick(k); setPicked(0); }}
+                  className={`text-secondary font-semibold rounded-md px-3 py-1.5 border cursor-pointer tabular-nums ${k === mapKey ? 'bg-fg text-ink border-fg' : 'border-line text-muted hover:text-fg'}`}>
+                  {MAP_CONFIG[k].name} <span className={k === mapKey ? 'text-ink/70' : 'text-muted'}>{n}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_280px] gap-5 items-start">
+            <div className="max-w-[640px] w-full">
+              <MapStage mapKey={mapKey} points={points} tone={tone} interactive={!!selHabit} picked={picked} onPick={setPicked} />
+            </div>
+
+            <div className="space-y-4">
+              {selHabit && (
+                <>
+                  <CompareBars h={selHabit} />
+                  <p className="text-min text-muted tabular-nums">{selHabit.k} of {selHabit.n} chances, {evidenceOf(selHabit.n).toLowerCase()}.{selHabit.moments?.length < selHabit.k && ` Map shows ${selHabit.moments.length}.`}</p>
+                </>
+              )}
+              {moment ? (
+                <div className="rounded-md bg-ink/60 border border-line p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-section text-fg">Round {moment.round}</span>
+                    <span className="flex gap-1">
+                      <button onClick={() => setPicked((picked - 1 + points.length) % points.length)} aria-label="Previous moment" className="p-1 rounded border border-line hover:bg-line cursor-pointer"><ChevronLeft className="w-4 h-4" /></button>
+                      <button onClick={() => setPicked((picked + 1) % points.length)} aria-label="Next moment" className="p-1 rounded border border-line hover:bg-line cursor-pointer"><ChevronRight className="w-4 h-4" /></button>
+                    </span>
+                  </div>
+                  <p className="text-secondary text-fg">{OUTCOME[moment.outcome] || 'Your position at this moment.'} {moment.clockTime}.</p>
+                  <p className="text-secondary text-muted">{fmtDate(moment.playedAt)}, {moment.agent} on {MAP_CONFIG[mapKey].name}{moment.score && `, final score ${moment.score}`}. Find it in your in-game match history to watch the replay.</p>
+                  <p className="text-min text-muted tabular-nums">{Math.min(picked, points.length - 1) + 1} of {points.length} on this map</p>
+                </div>
+              ) : selHabit ? (
+                <Empty>No map positions saved for this habit yet.</Empty>
+              ) : (
+                <p className="text-min text-muted">Positions are recorded only at the moment of each kill, so this shows where fights ended, not your full path.</p>
+              )}
+            </div>
+          </div>
+        </section>
       </div>
 
-      {/* Detail tabs */}
-      <section className="glass-panel p-5 space-y-4">
+      {/* ---------- Detail tabs ---------- */}
+      <section className="glass-panel p-4 sm:p-5 space-y-4 mt-5">
         <div className="flex flex-wrap gap-1.5 border-b border-line pb-3" role="tablist">
           {tabs.map(([k, label]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-              className={`text-secondary font-semibold rounded-lg px-3 py-1.5 ${tab === k ? 'bg-ally text-ink' : 'text-muted hover:text-fg'}`}>{label}</button>
+              className={`text-secondary font-semibold rounded-md px-3 py-1.5 cursor-pointer ${tab === k ? 'bg-ally text-ink' : 'text-muted hover:text-fg'}`}>{label}</button>
           ))}
         </div>
         {tab === 'debrief' && <DebriefText text={debrief} />}
-        {tab === 'map' && (
-          <MapHeatmap spatialData={spatial_data} currentMap={context?.map}
-            onSelectMap={m => onSwitchContext && onSwitchContext(m, context?.role)} />
-        )}
+        <div hidden={tab !== 'chat'}><Chat analysis={analysis} /></div>
         {tab === 'economy' && <EconomyTab eco={economy_analytics} />}
         {tab === 'trends' && <TrendsTab trends={trends} session={session_analytics} />}
-        {tab === 'details' && <DetailsTab habits={viewHabits} />}
+        {tab === 'details' && <DetailsTab habits={viewHabits} onSelect={k => { select(k); stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />}
       </section>
-
-      <Chat analysis={analysis} />
     </div>
   );
 }

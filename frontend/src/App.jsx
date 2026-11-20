@@ -7,7 +7,6 @@ import DevTelemetryLabeler from './components/DevTelemetryLabeler';
 
 function App() {
   const [data, setData] = useState(null);
-  const [activeParams, setActiveParams] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [syncProgress, setSyncProgress] = useState(null); // first visit: background sync of match history
@@ -37,13 +36,6 @@ function App() {
         if (response.status === 202) throw new Error('No supported matches found yet (competitive, unrated or premier).');
       }
       setData(response.data);
-      setActiveParams({ 
-        region, 
-        name, 
-        tag, 
-        map: response.data.analysis?.context?.map || 'ascent', 
-        role: response.data.analysis?.context?.role || 'Duelist' 
-      });
     } catch (err) {
       setError(
         err.response?.data?.error ||
@@ -56,25 +48,6 @@ function App() {
     }
   };
 
-  const handleSwitchContext = async (newMap, newRole) => {
-    if (!activeParams) return;
-    const targetMap = newMap || activeParams.map;
-    const targetRole = newRole || activeParams.role;
-    
-    setIsLoading(true);
-    try {
-      const response = await axios.get(
-        `/api/coaching/${encodeURIComponent(activeParams.region)}/${encodeURIComponent(activeParams.name.trim())}/${encodeURIComponent(activeParams.tag.trim())}?map=${encodeURIComponent(targetMap)}&role=${encodeURIComponent(targetRole)}`
-      );
-      setData(response.data);
-      setActiveParams(prev => ({ ...prev, map: targetMap, role: targetRole }));
-    } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Failed to update map/role debrief.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   return (
     <div className="min-h-screen font-sans text-fg selection:bg-ally selection:text-ink">
 
@@ -82,7 +55,7 @@ function App() {
       <nav className="px-4 sm:px-6 py-3 border-b border-line bg-ink/85 backdrop-blur-md sticky top-0 z-50">
         <div className="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
           <button
-            onClick={() => { setData(null); setActiveParams(null); setError(null); setIsDevMode(false); }}
+            onClick={() => { setData(null); setError(null); setIsDevMode(false); }}
             className="flex items-center gap-2.5 cursor-pointer"
             aria-label="ValoCoach home"
           >
@@ -105,7 +78,7 @@ function App() {
             </button>
             {data && !isDevMode && (
               <button
-                onClick={() => { setData(null); setActiveParams(null); }}
+                onClick={() => setData(null)}
                 className="text-secondary font-semibold px-3 py-1.5 rounded-md border border-line text-muted hover:text-fg transition-colors cursor-pointer"
               >
                 New search
@@ -144,12 +117,7 @@ function App() {
         ) : !data ? (
             <SearchHero onSearch={handleSearch} isLoading={isLoading} syncProgress={syncProgress} />
         ) : (
-          <Dashboard 
-            data={data} 
-            activeParams={activeParams}
-            onSwitchContext={handleSwitchContext}
-            isSwitching={isLoading}
-          />
+          <Dashboard data={data} isSwitching={isLoading} />
         )}
       </main>
 

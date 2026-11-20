@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { ChevronLeft, ChevronRight, Send, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send, Loader2, MapPin } from 'lucide-react';
 import MapStage from './MapStage';
 import { MAP_CONFIG } from '../utils/mapUtils';
 
@@ -225,32 +225,33 @@ function Seg({ label, value, onChange, options }) {
   );
 }
 
-/** One row in the left rail: a habit (big rate vs peers) or a map layer. */
-function RailItem({ active, onClick, accent, title, sub, value, valueSub, note }) {
-  return (
-    <button onClick={onClick} aria-pressed={active}
-      className={`w-full text-left rounded-md border-l-2 ${accent} px-3.5 py-3 flex items-center gap-4 cursor-pointer transition-colors ${active ? 'bg-line' : 'hover:bg-line/50'}`}>
-      <span className="flex-1 min-w-0">
-        <span className="block text-body font-semibold text-fg">{title}</span>
-        <span className="block text-secondary text-muted">{sub}</span>
-        {note && <span className="block text-min text-fg/85">{note}</span>}
-      </span>
-      {value != null && (
-        <span className="text-right shrink-0">
-          <span className="block font-display text-title leading-none text-fg tabular-nums">{value}</span>
-          {valueSub && <span className="block mt-1 text-min text-muted tabular-nums">{valueSub}</span>}
-        </span>
-      )}
-    </button>
-  );
+/** A bento tile: one card style for the whole report. */
+function Tile({ className = '', children, ...rest }) {
+  return <section className={`glass-panel p-5 sm:p-6 min-w-0 ${className}`} {...rest}>{children}</section>;
 }
 
-function RailGroup({ title, accent, children }) {
+/** A habit as a roomy card: name, big rate, bars, and a jump to its rounds on the map. */
+function HabitCard({ h, note, active, onShow }) {
+  const flaw = h.polarity === 'flaw';
+  const mapped = h.moments?.length || 0;
   return (
-    <div className="space-y-1.5">
-      <h2 className={`font-display text-section ${accent}`}>{title}</h2>
-      {children}
-    </div>
+    <article className={`rounded-lg border bg-ink/50 p-4 flex flex-col gap-3 transition-colors ${active ? 'border-fg/50' : 'border-line'}`}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h3 className="text-body font-semibold text-fg">{nameOf(h)}</h3>
+          <p className="text-secondary text-muted">{h.role} on {h.side}</p>
+          {note && <p className="mt-1 text-min text-fg/85">{note}</p>}
+        </div>
+        <span className={`font-display text-[2.5rem] leading-none tabular-nums ${flaw ? 'text-warn' : 'text-ally'}`}>{h.ratePct}%</span>
+      </div>
+      <p className="text-secondary text-fg/85">{sentenceOf(h)}</p>
+      <CompareBars h={h} />
+      <button onClick={onShow} disabled={!mapped}
+        className="btn-step mt-auto self-start min-h-11 inline-flex items-center gap-2 rounded-md border border-line px-3.5 text-secondary font-semibold text-fg hover:bg-line cursor-pointer disabled:cursor-default disabled:opacity-50">
+        <MapPin className="w-4 h-4" aria-hidden="true" />
+        {mapped ? `Show ${mapped} rounds on the map` : 'No map positions yet'}
+      </button>
+    </article>
   );
 }
 
@@ -276,104 +277,129 @@ export default function Dashboard({ data, isSwitching }) {
   // Same rule as the backend's next_focus, applied to the current view: proven flaw > closest flaw > proven strength
   const focusHabit = flaws[0] || watchFlaw || strengths[0];
   const roleMix = analysis.role_mix || {};
+  const roleTotal = Object.values(roleMix).reduce((a, b) => a + b, 0);
   const ht = trends?.habit_trend;
+  const hasMoments = habits.some(h => Array.isArray(h.moments));
 
   // ---- map selection: a habit's moments, or a layer of all deaths / kills ----
   const [sel, setSel] = useState(null); // null = the view's default
   const [mapPick, setMapPick] = useState(null); // null = map with the most points
   const [picked, setPicked] = useState(0);
   const stageRef = React.useRef(null);
-  const select = key => {
+  const select = (key, scroll) => {
     setSel(key); setMapPick(null); setPicked(0);
-    if (window.innerWidth < 1024) stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (scroll) stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const setView = (setter, v) => { setter(v); setSel(null); setMapPick(null); setPicked(0); };
 
   // A habit picked in another role/side view gives way to this view's default
   const picks = habits.find(h => h.cell === sel);
-  const active = sel?.startsWith('layer:') || (picks && inView(picks)) ? sel : ((focusHabit || leadStrength)?.cell || 'layer:deaths');
+  const fallback = [focusHabit, leadStrength].find(h => h?.moments?.length)?.cell || 'layer:deaths'; // never open on a map with nothing on it
+  const active = sel?.startsWith('layer:') || (picks && inView(picks)) ? sel : fallback;
   const selHabit = habits.find(h => h.cell === active);
   const layer = active.startsWith('layer:') ? active.slice(6) : null;
+  // Points from an older backend carry no map name: they all belong to the report's active map
+  const withMap = e => (e.map ? e : { ...e, map: spatial_data?.active_map || '' });
   const layerPoints = layer ? (spatial_data?.[layer] || []).filter(e => (role === 'all' || e.role === role) && (side === 'both' || e.side === side)) : [];
-  const allPoints = (selHabit ? selHabit.moments || [] : layerPoints).filter(e => MAP_CONFIG[(e.map || '').toLowerCase()]);
+  const allPoints = (selHabit ? selHabit.moments || [] : layerPoints).map(withMap).filter(e => MAP_CONFIG[e.map.toLowerCase()]);
   const mapCounts = Object.entries(allPoints.reduce((acc, e) => { const k = e.map.toLowerCase(); acc[k] = (acc[k] || 0) + 1; return acc; }, {})).sort((a, b) => b[1] - a[1]);
-  const mapKey = mapCounts.some(([k]) => k === mapPick) ? mapPick : mapCounts[0]?.[0];
+  const mapKey = mapCounts.some(([k]) => k === mapPick) ? mapPick : (mapCounts[0]?.[0] || (spatial_data?.active_map || '').toLowerCase());
   const points = allPoints.filter(e => e.map.toLowerCase() === mapKey);
   const pickedIdx = Math.min(picked, points.length - 1);
   const moment = selHabit && points[pickedIdx];
   const tone = selHabit ? (selHabit.polarity === 'flaw' ? 'warn' : 'ally') : layer === 'deaths' ? 'enemy' : 'ally';
+  const layerSeg = selHabit ? 'habit' : active;
 
-  const habitRow = (h, note) => (
-    <RailItem key={h.cell} active={active === h.cell} onClick={() => select(h.cell)}
-      accent={h.polarity === 'flaw' ? 'border-warn' : 'border-ally'}
-      title={nameOf(h)} sub={`${h.role} on ${h.side}`} note={note}
-      value={`${h.ratePct}%`} valueSub={h.peer_baseline?.p0_pct != null ? `others ${h.peer_baseline.p0_pct}%` : null} />
-  );
-  const empty = <p className="text-secondary text-muted px-3.5 py-2">{measuredCount ? 'Nothing outside the normal range here.' : 'Not enough chances in this view yet.'}</p>;
-
+  const emptyText = measuredCount ? 'Nothing outside the normal range in this view.' : 'Not enough chances in this view yet. Try All roles or Both sides.';
   const tabs = [['debrief', 'Coach summary'], ['chat', 'Ask the coach'], ['economy', 'Economy'], ['trends', 'Trends'], ['details', 'All habits']];
+  const ROLE_SHADE = ['bg-fg/85', 'bg-fg/60', 'bg-fg/40', 'bg-fg/25'];
 
   return (
-    <div className={`max-w-[1800px] mx-auto space-y-5 animate-slide-up ${isSwitching ? 'opacity-60 pointer-events-none' : ''}`}>
+    <div className={`max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 animate-slide-up ${isSwitching ? 'opacity-60 pointer-events-none' : ''}`}>
 
-      {/* ---------- Player bar: who, how much data, which view ---------- */}
-      <header className="glass-panel px-5 py-4 flex flex-wrap items-center gap-x-10 gap-y-4">
-        <div className="min-w-0">
+      {/* ---------- Row 1: who and which view | the one goal ---------- */}
+      <Tile className="lg:col-span-7 flex flex-col gap-5">
+        <div>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h1 className="font-display text-title sm:text-[2.5rem] leading-none text-fg break-all">{player}</h1>
+            <h1 className="font-display text-title sm:text-[2.75rem] leading-none text-fg break-all">{player}</h1>
             <span className="text-secondary font-semibold text-ally border border-ally/50 rounded px-2 py-0.5">{actual_rank}</span>
           </div>
-          <p className="mt-1.5 text-secondary text-muted tabular-nums">
-            {analysis.total_matches_analyzed} matches analyzed{analysis.total_matches_skipped > 0 && `, ${analysis.total_matches_skipped} skipped (not ranked, unrated or premier)`}. Compared with players on your role and side in your own matches.
+          <p className="mt-2 text-secondary text-muted tabular-nums">
+            {analysis.total_matches_analyzed} matches analyzed{analysis.total_matches_skipped > 0 && `, ${analysis.total_matches_skipped} skipped (not ranked, unrated or premier)`}.
           </p>
         </div>
-        <div className="flex flex-wrap gap-3 lg:ml-auto">
-          <Seg label="Role" value={role} onChange={v => setView(setRole, v)}
-            options={[['all', 'All roles'], ...ROLES.map(r => [r, `${r} ${roleMix[r] || 0}`])]} />
-          <Seg label="Side" value={side} onChange={v => setView(setSide, v)}
-            options={[['both', 'Both sides'], ['attack', 'Attack'], ['defense', 'Defense']]} />
+        {roleTotal > 0 && (
+          <div>
+            <div className="flex h-2.5 rounded-full overflow-hidden" aria-hidden="true">
+              {ROLES.filter(r => roleMix[r]).map((r, i) => <div key={r} className={ROLE_SHADE[i]} style={{ width: `${(100 * roleMix[r]) / roleTotal}%` }} />)}
+            </div>
+            <p className="mt-2 text-secondary text-fg/85 tabular-nums">
+              {ROLES.filter(r => roleMix[r]).map(r => `${r} ${roleMix[r]}`).join(', ')} matches
+            </p>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-3">
+          <Seg label="Role" value={role} onChange={v => setView(setRole, v)} options={[['all', 'All roles'], ...ROLES.map(r => [r, r])]} />
+          <Seg label="Side" value={side} onChange={v => setView(setSide, v)} options={[['both', 'Both sides'], ['attack', 'Attack'], ['defense', 'Defense']]} />
         </div>
-      </header>
+        <p className="text-min text-muted -mt-2">Every number is compared with players on the same role and side in your own matches.</p>
+      </Tile>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(340px,420px)_minmax(0,1fr)] gap-5 items-start">
+      <Tile className="lg:col-span-5 flex flex-col">
+        <h2 className="font-display text-section text-fg">Next session</h2>
+        {focusHabit ? (
+          <>
+            <p className="mt-3 font-display text-[clamp(3rem,6vw,4.5rem)] leading-none tabular-nums">
+              {focusHabit.polarity === 'flaw'
+                ? <><span className="text-warn">{focusHabit.ratePct}%</span> <span className="text-section text-muted">to</span> <span className="text-fg">{focusHabit.peer_baseline.p0_pct}%</span></>
+                : <span className="text-ally">{focusHabit.ratePct}%+</span>}
+            </p>
+            <p className="mt-4 text-body text-fg">
+              {focusHabit.polarity === 'flaw' ? 'Bring' : 'Keep'} <b>{nameOf(focusHabit).toLowerCase()}</b> as {focusHabit.role} on {focusHabit.side} {focusHabit.polarity === 'flaw' ? 'down to other players’ level' : 'at this level'} over your next 10 matches.
+            </p>
+            {!isShown(focusHabit) && <p className="mt-1 text-secondary text-muted">Not a proven habit yet, so treat it as a check, not a fix.</p>}
+            {ht && ht.cell === focusHabit.cell && ht.verdict !== 'not enough data' && (
+              <p className="mt-1 text-secondary text-muted">Last {trends.matches_count} matches: {ht.older.rate_pct}% then {ht.newer.rate_pct}% ({ht.verdict}).</p>
+            )}
+            {focusHabit.moments?.length > 0 && <button onClick={() => select(focusHabit.cell, true)}
+              className="btn-step mt-6 self-start min-h-11 inline-flex items-center gap-2 rounded-md bg-ally text-ink px-4 text-secondary font-bold cursor-pointer">
+              <MapPin className="w-4 h-4" aria-hidden="true" /> See these rounds on the map
+            </button>}
+          </>
+        ) : <p className="mt-3 text-body text-muted">Nothing in this view stands out enough to set a goal. Play more matches here or pick another view.</p>}
+      </Tile>
 
-        {/* ---------- Rail: the goal, then strengths and work-on, then raw map layers ---------- */}
-        <aside className="glass-panel p-4 space-y-6 lg:sticky lg:top-20">
-          {focusHabit && (
-            <button onClick={() => select(focusHabit.cell)} className="block w-full text-left rounded-md bg-ink/60 border border-line p-4 cursor-pointer hover:border-fg/40 transition-colors">
-              <span className="block font-display text-section text-fg">Next session</span>
-              <span className="block mt-1 font-display text-[3rem] leading-none tabular-nums">
-                {focusHabit.polarity === 'flaw'
-                  ? <><span className="text-warn">{focusHabit.ratePct}%</span> <span className="text-section text-muted">to</span> <span className="text-fg">{focusHabit.peer_baseline.p0_pct}%</span></>
-                  : <span className="text-ally">{focusHabit.ratePct}%+</span>}
-              </span>
-              <span className="block mt-2 text-secondary text-fg">
-                {focusHabit.polarity === 'flaw' ? 'Bring' : 'Keep'} {nameOf(focusHabit).toLowerCase()} as {focusHabit.role} on {focusHabit.side} {focusHabit.polarity === 'flaw' ? 'down to other players\' level' : 'at this level'} over your next 10 matches.
-              </span>
-              {!isShown(focusHabit) && <span className="block mt-1 text-min text-muted">Not a proven habit yet, so treat it as a check, not a fix.</span>}
-              {ht && ht.cell === focusHabit.cell && ht.verdict !== 'not enough data' && (
-                <span className="block mt-1 text-min text-muted">Last {trends.matches_count} matches: {ht.older.rate_pct}% then {ht.newer.rate_pct}% ({ht.verdict}).</span>
-              )}
-            </button>
-          )}
+      {/* ---------- Row 2: strengths | work on ---------- */}
+      <Tile className="lg:col-span-6 space-y-4">
+        <h2 className="font-display text-title text-ally">Strengths</h2>
+        {strengths.length || leadStrength ? (
+          <div className={`grid grid-cols-1 gap-4 ${strengths.length > 1 ? '2xl:grid-cols-2' : ''}`}>
+            {(strengths.length ? strengths : [leadStrength]).map(h => (
+              <HabitCard key={h.cell} h={h} note={strengths.length ? null : 'Not a pattern yet. Where you are most ahead.'} active={active === h.cell} onShow={() => select(h.cell, true)} />
+            ))}
+          </div>
+        ) : <Empty>{emptyText}</Empty>}
+      </Tile>
 
-          <RailGroup title="Strengths" accent="text-ally">
-            {strengths.length ? strengths.map(h => habitRow(h)) : leadStrength ? habitRow(leadStrength, 'Not a pattern yet') : empty}
-          </RailGroup>
+      <Tile className="lg:col-span-6 space-y-4">
+        <h2 className="font-display text-title text-warn">Work on</h2>
+        {flaws.length || watchFlaw ? (
+          <div className={`grid grid-cols-1 gap-4 ${flaws.length > 1 ? '2xl:grid-cols-2' : ''}`}>
+            {(flaws.length ? flaws : [watchFlaw]).map(h => (
+              <HabitCard key={h.cell} h={h} note={flaws.length ? null : 'Not a pattern yet. The closest one to watch.'} active={active === h.cell} onShow={() => select(h.cell, true)} />
+            ))}
+          </div>
+        ) : <Empty>{emptyText}</Empty>}
+      </Tile>
 
-          <RailGroup title="Work on" accent="text-warn">
-            {flaws.length ? flaws.map(h => habitRow(h)) : watchFlaw ? habitRow(watchFlaw, 'Not a pattern yet, closest to watch') : empty}
-          </RailGroup>
-
-          <RailGroup title="Map layers" accent="text-fg">
-            <RailItem active={active === 'layer:deaths'} onClick={() => select('layer:deaths')} accent="border-enemy" title="Where you died" sub="Every death in this view" />
-            <RailItem active={active === 'layer:kills'} onClick={() => select('layer:kills')} accent="border-ally" title="Where you got kills" sub="Where you stood when you fired" />
-          </RailGroup>
-        </aside>
-
-        {/* ---------- Stage: the map gets the room, the detail column explains it ---------- */}
-        <section ref={stageRef} className="glass-panel p-4 sm:p-5 grid grid-cols-1 2xl:grid-cols-[auto_minmax(300px,1fr)] gap-6 scroll-mt-20">
+      {/* ---------- Row 3: the map gets the width, the detail column explains it ---------- */}
+      <Tile className="lg:col-span-12">
+        <div ref={stageRef} className="scroll-mt-24 grid grid-cols-1 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-6">
           <div className="space-y-3 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Seg label="Map layer" value={layerSeg} onChange={v => v !== 'habit' && select(v)}
+                options={[...(selHabit ? [['habit', nameOf(selHabit)]] : []), ['layer:deaths', 'Where you died'], ['layer:kills', 'Where you got kills']]} />
+            </div>
             {mapCounts.length > 0 && (
               <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Map">
                 {mapCounts.map(([k, n]) => (
@@ -384,8 +410,8 @@ export default function Dashboard({ data, isSwitching }) {
                 ))}
               </div>
             )}
-            {/* square map, as big as the column allows without growing past the screen height */}
-            <div className="mx-auto 2xl:mx-0 w-full max-w-[max(340px,calc(100svh-320px))] 2xl:w-[max(340px,calc(100svh-320px))]">
+            {/* square map, as wide as the column allows without growing past the screen height */}
+            <div className="mx-auto w-full max-w-[max(340px,calc(100svh-200px))]">
               <MapStage mapKey={mapKey} points={points} tone={tone} interactive={!!selHabit} picked={pickedIdx} onPick={setPicked} />
             </div>
           </div>
@@ -394,7 +420,7 @@ export default function Dashboard({ data, isSwitching }) {
             <div>
               <h2 className="font-display text-title text-fg">{selHabit ? nameOf(selHabit) : layer === 'deaths' ? 'Where you died' : 'Where you got kills'}</h2>
               {selHabit && <p className="text-secondary text-muted">{selHabit.role} on {selHabit.side}</p>}
-              <p className="mt-2 text-body text-fg/85">
+              <p className="mt-2 text-body text-fg/85 max-w-prose">
                 {selHabit ? sentenceOf(selHabit) : layer === 'deaths'
                   ? 'Each dot is one death. Numbered rings are the spots you died most often.'
                   : 'Each dot is where you stood when you got a kill. Numbered rings are your most common spots.'}
@@ -409,29 +435,43 @@ export default function Dashboard({ data, isSwitching }) {
             )}
 
             {moment ? (
-              <div className="rounded-md bg-ink/60 border border-line p-4 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-section text-fg">Round {moment.round}</span>
-                  <span className="flex gap-1.5">
-                    <button onClick={() => setPicked((pickedIdx - 1 + points.length) % points.length)} aria-label="Previous moment" className="w-11 h-11 grid place-items-center rounded-md border border-line hover:bg-line cursor-pointer"><ChevronLeft className="w-5 h-5" /></button>
-                    <button onClick={() => setPicked((pickedIdx + 1) % points.length)} aria-label="Next moment" className="w-11 h-11 grid place-items-center rounded-md border border-line hover:bg-line cursor-pointer"><ChevronRight className="w-5 h-5" /></button>
-                  </span>
+              <>
+                <div className="rounded-md bg-ink/60 border border-line p-4 space-y-2" aria-live="polite">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-section text-fg">Round {moment.round}</span>
+                    <span className="flex gap-1.5">
+                      <button onClick={() => setPicked((pickedIdx - 1 + points.length) % points.length)} aria-label="Previous round" className="w-11 h-11 grid place-items-center rounded-md border border-line hover:bg-line cursor-pointer"><ChevronLeft className="w-5 h-5" aria-hidden="true" /></button>
+                      <button onClick={() => setPicked((pickedIdx + 1) % points.length)} aria-label="Next round" className="w-11 h-11 grid place-items-center rounded-md border border-line hover:bg-line cursor-pointer"><ChevronRight className="w-5 h-5" aria-hidden="true" /></button>
+                    </span>
+                  </div>
+                  <p className="text-body text-fg">{OUTCOME[moment.outcome] || 'Your position at this moment.'} {moment.clockTime}.</p>
+                  <p className="text-secondary text-muted">{fmtDate(moment.playedAt)}, {moment.agent} on {MAP_CONFIG[mapKey].name}{moment.score && `, final score ${moment.score}`}. Open it from your in-game match history to watch the replay.</p>
                 </div>
-                <p className="text-body text-fg">{OUTCOME[moment.outcome] || 'Your position at this moment.'} {moment.clockTime}.</p>
-                <p className="text-secondary text-muted">{fmtDate(moment.playedAt)}, {moment.agent} on {MAP_CONFIG[mapKey].name}{moment.score && `, final score ${moment.score}`}. Open it from your in-game match history to watch the replay.</p>
-                <p className="text-min text-muted tabular-nums">{pickedIdx + 1} of {points.length} on this map</p>
-              </div>
+                <div>
+                  <h3 className="text-secondary font-semibold text-fg mb-2">All {points.length} rounds on {MAP_CONFIG[mapKey].name}</h3>
+                  <ul className="flex flex-wrap gap-1.5">
+                    {points.map((p, i) => (
+                      <li key={i}>
+                        <button onClick={() => setPicked(i)} aria-pressed={i === pickedIdx}
+                          className={`min-h-11 min-w-11 px-3 rounded-md border text-secondary tabular-nums cursor-pointer transition-colors ${i === pickedIdx ? 'bg-fg text-ink border-fg' : 'border-line text-fg/85 hover:bg-line'}`}>
+                          {fmtDate(p.playedAt)} R{p.round}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </>
             ) : selHabit ? (
-              <Empty>No map positions saved for this habit yet. Restart the backend if you just updated ValoCoach.</Empty>
+              <Empty>{hasMoments ? 'No map positions saved for this habit yet.' : 'This report came from an older ValoCoach server, so habit rounds have no positions. Restart the backend and search again.'}</Empty>
             ) : (
               <p className="text-secondary text-muted">Positions are recorded only at the moment of each kill, so this shows where fights ended, not your full path.</p>
             )}
           </div>
-        </section>
-      </div>
+        </div>
+      </Tile>
 
-      {/* ---------- Detail tabs ---------- */}
-      <section className="glass-panel p-4 sm:p-5 space-y-4">
+      {/* ---------- Row 4: everything else ---------- */}
+      <Tile className="lg:col-span-12 space-y-4">
         <div className="flex flex-wrap gap-1.5 border-b border-line pb-3" role="tablist">
           {tabs.map(([k, label]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
@@ -442,8 +482,8 @@ export default function Dashboard({ data, isSwitching }) {
         <div hidden={tab !== 'chat'}><Chat analysis={analysis} /></div>
         {tab === 'economy' && <EconomyTab eco={economy_analytics} />}
         {tab === 'trends' && <TrendsTab trends={trends} session={session_analytics} />}
-        {tab === 'details' && <DetailsTab habits={viewHabits} onSelect={k => { select(k); stageRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />}
-      </section>
+        {tab === 'details' && <DetailsTab habits={viewHabits} onSelect={k => select(k, true)} />}
+      </Tile>
     </div>
   );
 }

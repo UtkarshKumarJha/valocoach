@@ -61,6 +61,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* No text caret on static content (shows up when caret browsing is on); fields keep theirs */
+body { caret-color: transparent; }
+input, textarea, select, [contenteditable="true"] { caret-color: auto; }
+
 /* Condensed heavy cut of the same family for headlines and big numbers */
 .font-display {
   font-stretch: 75%;

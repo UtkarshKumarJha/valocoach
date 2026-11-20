@@ -57,7 +57,7 @@ export default function MapStage({ mapKey, points, tone, interactive, picked, on
         );
       })}
 
-      {points.length === 0 && <div className="absolute inset-0 grid place-items-center bg-ink/70 text-secondary text-fg p-6 text-center">Nothing on {cfg.name} in this view.</div>}
+      {points.length === 0 && <div className="absolute inset-0 grid place-items-center bg-ink/60 text-body text-fg p-6 text-center">Nothing to plot on {cfg.name} in this view.</div>}
     </div>
   );
 }

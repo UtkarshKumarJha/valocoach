@@ -8,7 +8,7 @@ const devRoutes = require('./routes/devRoutes');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(express.json());
+app.use(express.json({ limit: '2mb' })); // chat posts the whole report back as context
 
 // CORS: hosted, the Vercel frontend proxies /api same-origin; FRONTEND_ORIGIN allows direct calls from that site only
 app.use((req, res, next) => {

@@ -264,7 +264,8 @@ exports.generateCoachingDebrief = async (region, name, tag, requestedMap = null,
   // Prefer matches on requested map, or fallback to all matches
   const targetMapMatches = matches.filter(m => (m.map || '').toLowerCase() === requestedMapNormalized);
   const activeMapName = targetMapMatches.length > 0 ? targetMapMatches[0].map : (availableMaps[0] || 'Ascent');
-  const spatialMatches = matches.filter(m => (m.map || '').toLowerCase() === activeMapName.toLowerCase());
+  // Every map's points ship at once (each tagged with its map) so the client switches maps without a refetch
+  const spatialMatches = matches;
 
   const deaths = [];
   const kills = [];
@@ -289,7 +290,8 @@ exports.generateCoachingDebrief = async (region, name, tag, requestedMap = null,
           role,
           killer: k.killer_display_name || null,
           weapon: k.damage_weapon_name || null,
-          matchId: m.matchId
+          matchId: m.matchId,
+          map: m.map || null
         });
       }
       // A kill is plotted where the player stood when firing (their snapshot), not where the enemy fell
@@ -305,7 +307,8 @@ exports.generateCoachingDebrief = async (region, name, tag, requestedMap = null,
           role,
           victim: k.victim_display_name || null,
           weapon: k.damage_weapon_name || null,
-          matchId: m.matchId
+          matchId: m.matchId,
+          map: m.map || null
         });
       }
     }
@@ -589,9 +592,8 @@ exports.chatWithCoach = async ({ riotId, messages, contextData }) => {
         const { map, side, role } = call.args || {};
         const sd = contextData?.spatial_data || {};
         const eq = (a, b) => !b || String(a || '').toLowerCase() === String(b).toLowerCase();
-        // Positions are only loaded for the active map; any other map has no data here
-        const deaths = eq(sd.active_map, map) ? (sd.deaths || []).filter(d => eq(d.side, side) && eq(d.role, role)) : [];
-        toolData = { map: sd.active_map, total: deaths.length, deaths: deaths.slice(0, 15) };
+        const deaths = (sd.deaths || []).filter(d => eq(d.map, map) && eq(d.side, side) && eq(d.role, role));
+        toolData = { map: map || null, total: deaths.length, deaths: deaths.slice(0, 15) };
       }
 
       // Send tool response to model

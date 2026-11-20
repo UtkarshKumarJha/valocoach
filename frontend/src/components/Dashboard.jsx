@@ -202,7 +202,7 @@ function Chat({ analysis }) {
           </div>
           <form onSubmit={e => { e.preventDefault(); send(); }} className="flex gap-2">
             <input value={input} onChange={e => setInput(e.target.value)} placeholder="Ask about your rounds, habits or deaths" className="flex-1 min-w-0 bg-ink/70 border border-line rounded-lg px-3 py-2 text-body" />
-            <button className="bg-ally text-ink hover:brightness-110 rounded-lg px-3" aria-label="Send"><Send className="w-4 h-4" /></button>
+            <button className="btn-step bg-ally text-ink rounded-lg px-3 min-w-11 grid place-items-center cursor-pointer" aria-label="Send"><Send className="w-4 h-4" /></button>
           </form>
     </div>
   );
@@ -217,7 +217,7 @@ function Seg({ label, value, onChange, options }) {
     <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1 rounded-lg bg-ink/70 border border-line p-1">
       {options.map(([v, text]) => (
         <button key={v} role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-          className={`min-h-11 px-3.5 rounded-md text-secondary font-semibold tabular-nums cursor-pointer transition-colors ${value === v ? 'bg-fg text-ink' : 'text-muted hover:text-fg'}`}>
+          className={`min-h-11 px-3.5 rounded-md text-secondary font-semibold tabular-nums cursor-pointer transition-colors ${value === v ? 'is-on' : 'text-muted hover:text-fg'}`}>
           {text}
         </button>
       ))}
@@ -346,8 +346,8 @@ export default function Dashboard({ data, isSwitching }) {
               <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Map">
                 {mapCounts.map(([k, n]) => (
                   <button key={k} role="tab" aria-selected={k === mapKey} onClick={() => { setMapPick(k); setPicked(0); }}
-                    className={`min-h-11 text-secondary font-semibold rounded-md px-3.5 border cursor-pointer tabular-nums transition-colors ${k === mapKey ? 'bg-fg text-ink border-fg' : 'border-line text-muted hover:text-fg'}`}>
-                    {MAP_CONFIG[k].name} <span className={k === mapKey ? 'text-ink/70' : 'text-muted'}>{n}</span>
+                    className={`min-h-11 text-secondary font-semibold rounded-md px-3.5 border cursor-pointer tabular-nums transition-colors ${k === mapKey ? 'is-on border-transparent' : 'border-line text-muted hover:text-fg'}`}>
+                    {MAP_CONFIG[k].name} <span className={k === mapKey ? 'text-ally/75' : 'text-muted'}>{n}</span>
                   </button>
                 ))}
               </div>
@@ -397,8 +397,8 @@ export default function Dashboard({ data, isSwitching }) {
                     {points.map((p, i) => (
                       <li key={i}>
                         <button onClick={() => setPicked(i)} aria-pressed={i === pickedIdx}
-                          className={`min-h-11 min-w-11 px-3 rounded-md border text-secondary tabular-nums cursor-pointer transition-colors ${i === pickedIdx ? 'bg-fg text-ink border-fg' : 'border-line text-fg/85 hover:bg-line'}`}>
-                          {fmtDate(p.playedAt)} R{p.round}
+                          className={`min-h-11 min-w-11 px-3 rounded-md border text-secondary tabular-nums cursor-pointer transition-colors ${i === pickedIdx ? 'is-on border-transparent' : 'border-line text-fg/85 hover:bg-line'}`}>
+                          {fmtDate(p.playedAt)} R{p.round}{p.outcome ? ` ${p.outcome}` : ''}
                         </button>
                       </li>
                     ))}
@@ -466,7 +466,7 @@ export default function Dashboard({ data, isSwitching }) {
         <div className="flex flex-wrap gap-1.5 border-b border-line pb-3" role="tablist">
           {tabs.map(([k, label]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-              className={`min-h-11 text-secondary font-semibold rounded-md px-3.5 cursor-pointer transition-colors ${tab === k ? 'bg-ally text-ink' : 'text-muted hover:text-fg'}`}>{label}</button>
+              className={`min-h-11 text-secondary font-semibold rounded-md px-3.5 cursor-pointer transition-colors ${tab === k ? 'is-on' : 'text-muted hover:text-fg'}`}>{label}</button>
           ))}
         </div>
         {tab === 'debrief' && <DebriefText text={debrief} />}

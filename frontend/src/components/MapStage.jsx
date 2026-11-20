@@ -31,7 +31,7 @@ export default function MapStage({ mapKey, points, tone, interactive, picked, on
   return (
     <div className="relative w-full aspect-square rounded-lg overflow-hidden border border-line bg-ink/70">
       <img src={cfg.icon} alt={`${cfg.name} minimap`} onError={() => setFailedSrc(cfg.icon)}
-        className="absolute inset-0 w-full h-full object-contain opacity-60 [filter:grayscale(0.7)] select-none pointer-events-none" />
+        className="absolute inset-0 w-full h-full object-contain opacity-55 map-tint select-none pointer-events-none" />
       {failedSrc === cfg.icon && <div className="absolute top-2 left-2 right-2 text-secondary text-warn bg-ink/90 rounded px-2 py-1">The {cfg.name} map image didn't load. Positions are still correct; reload to retry.</div>}
 
       {points.map((e, i) => {
@@ -44,7 +44,7 @@ export default function MapStage({ mapKey, points, tone, interactive, picked, on
           <button key={i} onClick={() => onPick(i)} style={style}
             aria-label={`Round ${e.round}, ${e.clockTime || ''}${e.outcome ? `, ${e.outcome}` : ''}`} aria-pressed={on}
             className={`absolute -translate-x-1/2 -translate-y-1/2 grid place-items-center rounded-full cursor-pointer transition-transform ${on ? 'w-8 h-8 z-10 scale-110' : 'w-5 h-5 hover:scale-125'}`}>
-            <span className={`block rounded-full ${TONE[tone]} ${on ? 'w-3.5 h-3.5 ring-2 ring-fg ring-offset-2 ring-offset-ink' : 'w-3 h-3 opacity-80'}`} />
+            <span className={`block rounded-full ${TONE[tone]} ${on ? 'w-3.5 h-3.5 ring-2 ring-fg ring-offset-2 ring-offset-ink' : 'w-3 h-3 ring-2 ring-ink/80'}`} />
           </button>
         );
       })}

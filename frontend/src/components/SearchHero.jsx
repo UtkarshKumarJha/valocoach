@@ -10,7 +10,7 @@ function HeroMap() {
       <div className="absolute aspect-square w-[130vw] -right-[30vw] -top-[20vw] lg:opacity-100 lg:w-[min(1150px,88vw)] lg:-right-[8vw] lg:top-1/2 lg:-translate-y-1/2">
         {imgOk && (
           <img src={MAP_CONFIG.ascent.icon} alt="" onError={() => setImgOk(false)}
-            className="absolute inset-0 w-full h-full object-contain opacity-30 [filter:grayscale(1)_brightness(1.5)]" />
+            className="absolute inset-0 w-full h-full object-contain opacity-40 map-tint" />
         )}
         <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full">
           <g className="step s1">

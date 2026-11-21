@@ -11,10 +11,21 @@ const path = require('path');
 const catalog = require('../config/labelCatalog.json');
 const { wrapAngleToPi } = require('./situationDetectors');
 
+// Groq free tier: 1000 requests/day but only 8000 tokens/minute, so the prompt stays small and reasoning low.
+// OpenRouter free models share an upstream pool that is often rate-limited for everyone: OpenRouter tries the
+// fallbacks in order (checked working 2026-11-22). Answers report the model that actually replied.
 const PROVIDERS = [
-  { id: 'groq', name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', keyEnv: 'GROQ_API_KEY', modelEnv: 'GROQ_MODEL', defaultModel: 'openai/gpt-oss-120b' },
-  { id: 'openrouter', name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', keyEnv: 'OPENROUTER_API_KEY', modelEnv: 'OPENROUTER_MODEL', defaultModel: 'google/gemma-4-31b-it:free' }
+  { id: 'groq', name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', keyEnv: 'GROQ_API_KEY', modelEnv: 'GROQ_MODEL', defaultModel: 'openai/gpt-oss-120b', extra: { reasoning_effort: 'low' } },
+  {
+    // Free OpenRouter models are reasoning models: with thinking on they spend the whole token budget
+    // thinking and return nothing, so thinking is switched off (ERNIE refuses that, so it is not a fallback)
+    id: 'openrouter', name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', keyEnv: 'OPENROUTER_API_KEY', modelEnv: 'OPENROUTER_MODEL',
+    defaultModel: 'nvidia/nemotron-3.5-super-vl:free',
+    fallbacks: ['nvidia/nemotron-3-ultra-550b-a55b:free', 'google/gemma-4-31b-it:free'], // OpenRouter allows 3 models in total
+    extra: { reasoning: { enabled: false } }
+  }
 ];
+const RETRY_MAX_WAIT_S = 20; // a 429 that asks us to wait this long or less is retried once
 const TIMEOUT_MS = 45000;
 const NOTHING_WRONG = 'CLEAN_ENGAGEMENT';
 const CHOICES = {
@@ -66,7 +77,8 @@ function describeCard(card) {
     const killer = s?.allPlayers.find(p => p.isKiller);
     const victim = s?.allPlayers.find(p => p.isVictim);
     const assists = t.assists?.length ? ` (assist: ${t.assists.join(', ')})` : '';
-    lines.push(`${clock(t.timeMs)}${t.postPlant ? ' post-plant' : ''}: ${killer ? side(killer) : '?'} ${s?.killer?.agent} killed ${victim ? side(victim) : '?'} ${s?.victim?.agent} with ${s?.killer?.weapon || 'unknown'} at ${s?.combatDistanceMeters} m${assists}${mark}`);
+    const sincePlant = t.postPlant && card.plantTimeMs != null ? ` (${Math.round((t.timeMs - card.plantTimeMs) / 1000)} s after the plant)` : '';
+    lines.push(`${clock(t.timeMs)}${t.postPlant ? ' post-plant' : ''}${sincePlant}: ${killer ? side(killer) : '?'} ${s?.killer?.agent} killed ${victim ? side(victim) : '?'} ${s?.victim?.agent} with ${s?.killer?.weapon || 'unknown'} at ${s?.combatDistanceMeters} m${assists}${mark}`);
   });
 
   const focus = card.timeline[card.focusIndex];
@@ -101,13 +113,15 @@ function describeCard(card) {
   return lines.join('\n');
 }
 
-const LABEL_LIST = Object.entries(catalog).map(([id, v]) => `${id}: ${v.name}`).join('\n');
+// IDs only: they read as names already, and the full "ID: name" list cost ~1700 tokens per call
+const LABEL_LIST = Object.keys(catalog).join(', ');
 
 function buildMessages(card) {
   const system = [
     'You are an experienced Valorant coach reviewing ONE kill or death from a ranked match for a labeling tool.',
     'Data limits: positions and view directions exist only at the instant of each kill, plant or defuse.',
     'There is no utility timing, no health, no sound and no comms. Buys are from the buy phase.',
+    'Spike timing: it explodes 45 s after the plant and a full defuse takes 7 s, so defenders cannot win by defusing after 38 s.',
     'Judge with game sense, and say "unsure" when the data cannot settle it.',
     'Answer with ONLY a JSON object, no prose, exactly these keys:',
     '{"detector_verdict": "right" | "wrong" | "unsure",',
@@ -150,22 +164,30 @@ function explain(provider, model, status) {
   return `${provider.name} did not answer (status ${status || 'timeout'}).`;
 }
 
-async function askProvider(provider, messages) {
+async function askProvider(provider, messages, retried = false) {
   const key = process.env[provider.keyEnv];
   const model = process.env[provider.modelEnv] || provider.defaultModel;
   if (!key) return { provider: provider.id, name: provider.name, model, ok: false, error: `Not set up: add ${provider.keyEnv} to backend/.env.` };
   try {
+    const body = { model, messages, temperature: 0.2, max_tokens: 800, response_format: { type: 'json_object' }, ...provider.extra };
+    if (provider.fallbacks && !process.env[provider.modelEnv]) body.models = [model, ...provider.fallbacks];
     const res = await fetch(provider.url, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages, temperature: 0.2, max_tokens: 1500, response_format: { type: 'json_object' } }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS)
     });
+    const wait = Number(res.headers?.get?.('retry-after'));
+    if (res.status === 429 && !retried && Number.isFinite(wait) && wait <= RETRY_MAX_WAIT_S) {
+      await new Promise(r => setTimeout(r, (wait + 1) * 1000));
+      return askProvider(provider, messages, true);
+    }
     if (!res.ok) return { provider: provider.id, name: provider.name, model, ok: false, error: explain(provider, model, res.status) };
     const data = await res.json();
+    const used = data.model || model;
     const opinion = parseOpinion(data.choices?.[0]?.message?.content);
-    if (!opinion) return { provider: provider.id, name: provider.name, model, ok: false, error: `${provider.name} replied, but not in the expected format.` };
-    return { provider: provider.id, name: provider.name, model, ok: true, ...opinion };
+    if (!opinion) return { provider: provider.id, name: provider.name, model: used, ok: false, error: `${provider.name} replied, but not in the expected format.` };
+    return { provider: provider.id, name: provider.name, model: used, ok: true, ...opinion };
   } catch (err) {
     console.warn(`[llmJudge] ${provider.name}: ${err.name}`);
     return { provider: provider.id, name: provider.name, model, ok: false, error: explain(provider, model, null) };

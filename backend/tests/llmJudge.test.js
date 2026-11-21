@@ -35,6 +35,8 @@ test('the prompt carries the facts a labeler sees, marked as the judged moment',
   expect(text).toMatch(/ally Chamber \(judged player\): Vandal, Heavy Armor, value 4700/);
   expect(text).toMatch(/flagged this moment as THREW_ADVANTAGE/);
   expect(text).not.toMatch(/#/); // no Riot IDs
+  const post = { ...card, plantTimeMs: 40000, timeline: [{ ...card.timeline[0], timeMs: 80000, postPlant: true }] };
+  expect(describeCard(post)).toMatch(/1:20 post-plant \(40 s after the plant\)/);
 });
 
 test('replies are parsed from plain or fenced JSON, and unknown values are dropped', () => {
@@ -73,4 +75,21 @@ test('a provider error is reported in plain words and not cached', async () => {
   global.fetch.mockResolvedValue({ ok: false, status: 429 });
   const { opinions } = await judgeCard({ ...card, candidate_id: 'limited' });
   expect(opinions[0]).toMatchObject({ ok: false, error: expect.stringMatching(/rate limit/) });
+});
+
+test('a short 429 is retried once; OpenRouter gets fallbacks, Groq low reasoning; the answering model is shown', async () => {
+  process.env.GROQ_API_KEY = 'k1';
+  process.env.OPENROUTER_API_KEY = 'k2';
+  const good = model => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ model, choices: [{ message: { content: '{"detector_verdict":"right","label":"THREW_ADVANTAGE","decision":"bad","motive":"self","confidence":2,"reason":"r"}' } }] }) });
+  global.fetch
+    .mockResolvedValueOnce({ ok: false, status: 429, headers: { get: h => (h === 'retry-after' ? '0' : null) } }) // groq, first try
+    .mockResolvedValueOnce(good('nvidia/nemotron-3-ultra-550b-a55b:free'))                                       // openrouter (fallback answered)
+    .mockResolvedValueOnce(good('openai/gpt-oss-120b'));                                                      // groq retry
+  const { opinions } = await judgeCard({ ...card, candidate_id: 'retry' });
+  expect(global.fetch).toHaveBeenCalledTimes(3);
+  expect(opinions.every(o => o.ok)).toBe(true);
+  expect(opinions.find(o => o.provider === 'openrouter').model).toBe('nvidia/nemotron-3-ultra-550b-a55b:free');
+  const bodies = global.fetch.mock.calls.map(c => JSON.parse(c[1].body));
+  expect(bodies.find(b => b.models)?.models.length).toBeGreaterThan(1);
+  expect(bodies.find(b => b.model === 'openai/gpt-oss-120b').reasoning_effort).toBe('low');
 });

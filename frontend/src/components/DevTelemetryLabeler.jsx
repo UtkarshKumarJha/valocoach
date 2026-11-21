@@ -444,6 +444,35 @@ export default function DevTelemetryLabeler() {
               )}
             </div>
 
+            {(card.score || card.buys) && (
+              <div className="rounded-xl bg-panel border border-line p-4 space-y-2">
+                {card.score && (
+                  <div className="font-semibold tabular-nums">Score before this round: <span className="text-cyan-300">{card.score.us}</span> – <span className="text-rose-300">{card.score.them}</span> <span className="font-normal text-muted">(their team first)</span></div>
+                )}
+                {card.buys && (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-secondary tabular-nums">
+                      {[true, false].map(ally => {
+                        const team = card.buys.filter(b => b.isAlly === ally).sort((a, b) => b.loadout - a.loadout);
+                        const avg = team.length ? Math.round(team.reduce((a, b) => a + b.loadout, 0) / team.length) : 0;
+                        return (
+                          <div key={String(ally)} className="space-y-0.5">
+                            <div className={ally ? 'text-cyan-300' : 'text-rose-300'}>{ally ? 'Their team' : 'Enemies'} · avg {avg.toLocaleString()}</div>
+                            {team.map((b, i) => (
+                              <div key={i} className={b.isSubject ? 'text-yellow-300' : 'text-fg/85'}>
+                                {b.agent}: {b.weapon || 'no gun'} · {b.armor ? b.armor.replace(/ (Armor|Shield)$/, '') : 'no armor'} · {b.loadout.toLocaleString()}
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="text-min text-muted">What each player bought this round: gun · armor · total value. Guns picked up later in the round are not recorded; the kill line above shows the gun that actually got the kill.</div>
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="rounded-xl bg-panel border border-line p-4 space-y-1.5">
               <div className="font-semibold">Utility used this match</div>
               {card.utility ? (

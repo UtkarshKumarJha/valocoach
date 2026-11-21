@@ -403,6 +403,25 @@ function hydrate(c) {
     return { agent: p.character, isAlly: p.team === subjectTeam, isSubject: p.puuid === c.puuid, total, perRound: Number((total / rounds).toFixed(1)) };
   });
 
+  // Score going into this round, from the judged player's side (this round's result stays hidden)
+  const before = (m.rounds || []).filter((x, i) => (x.round_num || i + 1) < c.round && x.winning_team);
+  const score = subjectTeam ? {
+    us: before.filter(x => x.winning_team === subjectTeam).length,
+    them: before.filter(x => x.winning_team !== subjectTeam).length
+  } : null;
+
+  // What each player bought this round (buy phase; pickups later in the round are not recorded)
+  const teamByPuuid = new Map((m.all_players || []).map(p => [p.puuid, p.team]));
+  const buys = (r.player_stats || []).filter(ps => ps.economy?.loadout_value != null).map(ps => ({
+    agent: agentByPuuid.get(ps.player_puuid) || 'Unknown',
+    isAlly: teamByPuuid.get(ps.player_puuid) === subjectTeam,
+    isSubject: ps.player_puuid === c.puuid,
+    weapon: ps.economy.weapon?.name || null,
+    armor: ps.economy.armor?.name || null,
+    loadout: Number(ps.economy.loadout_value) || 0,
+    credits: ps.economy.remaining != null ? Number(ps.economy.remaining) : null
+  }));
+
   return {
     candidate_id: c.id,
     matchId: c.matchId,
@@ -424,7 +443,9 @@ function hydrate(c) {
     evidence: anonymizeEvidence(s.evidence, m),
     timeline,
     focusIndex,
-    utility: utility.length ? utility : null
+    utility: utility.length ? utility : null,
+    score,
+    buys: buys.length ? buys : null
   };
 }
 

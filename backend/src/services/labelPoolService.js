@@ -375,16 +375,18 @@ function hydrate(c) {
   }
   if (kills[focusKill]) kills[focusKill].focus = true;
 
-  // Plant / defuse moments: v4 records a full position snapshot for them too (older pool matches may not have it)
+  // Plant / defuse moments: v4 records a full position snapshot for them too. About a third of pooled
+  // matches (all owner matches) lack it, so the map and the spike are always drawn; players only when known.
+  const plantLoc = r.plant_events?.[0]?.location || null;
   const spikeEvents = [['plant', r.plant_events], ['defuse', r.defuse_events]].flatMap(([kind, evs]) => (evs || []).map(ev => ({
     kind,
     timeMs: Number(ev.round_time_in_ms || 0),
     postPlant: kind === 'defuse',
     site: ev.site || null,
-    snapshot: ev.player_locations?.length ? {
+    snapshot: {
       map: m.map,
-      spike: ev.location || null,
-      allPlayers: ev.player_locations.map(pl => ({
+      spike: plantLoc || ev.location || null,
+      allPlayers: (ev.player_locations || []).map(pl => ({
         character: agentByPuuid.get(pl.player_puuid) || 'Unknown',
         team: pl.player_team,
         location: pl.location,
@@ -392,7 +394,7 @@ function hydrate(c) {
         isSubject: pl.player_puuid === c.puuid,
         isAlly: pl.player_team === subjectTeam
       }))
-    } : null
+    }
   })));
   const timeline = [...kills, ...spikeEvents].sort((a, b) => a.timeMs - b.timeMs);
   const focusIndex = Math.max(0, timeline.findIndex(t => t.focus));

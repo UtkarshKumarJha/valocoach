@@ -426,6 +426,9 @@ export default function DevTelemetryLabeler() {
                 </div>
               )}
               {card.timeline[frame]?.kind === 'plant' && <div className="text-fg/85">Spike planted{card.timeline[frame].site ? ` on ${card.timeline[frame].site}` : ''}. Yellow diamond = spike.</div>}
+              {['plant', 'defuse'].includes(card.timeline[frame]?.kind) && !snap?.allPlayers?.length && (
+                <div className="text-secondary text-muted">Player positions weren't saved for this moment in this match. Step to the kills before or after it to see where everyone was.</div>
+              )}
               {spikeDown && moment?.kind !== 'plant' && (
                 <div className="text-fg/85 tabular-nums">
                   Spike down{spikeDown.site ? ` on ${spikeDown.site}` : ''} (yellow diamond){spikeDistM != null ? ` · ${spikeDistM} m from the judged player` : ''}

@@ -31,6 +31,8 @@ function momentContext(card) {
     phase: t.postPlant ? 'post-plant' : 'pre-plant'
   };
 }
+// Shown when the page calls a route the running backend doesn't have yet (node doesn't hot-reload)
+const STALE_BACKEND = 'The backend is running older code than this page. Restart it (cd backend && node --watch src/server.js).';
 const VERDICT_TEXT = {
   flagged: { right: 'Agrees with the detector', wrong: 'Disagrees with the detector', unsure: 'Unsure about the detector' },
   unflagged: { right: 'Agrees there was nothing to flag', wrong: 'Thinks the detector missed something', unsure: 'Unsure' }
@@ -177,13 +179,15 @@ export default function DevTelemetryLabeler() {
   const [sessionCount, setSessionCount] = useState(0);
   const [showSources, setShowSources] = useState(false);
   const [tags, setTags] = useState({});
+  const [tagsError, setTagsError] = useState(null);
   const [query, setQuery] = useState('');
   const [llm, setLlm] = useState(null); // { id, loading, opinions }
   const saving = useRef(false);
 
   useEffect(() => {
     if (!rater) return;
-    api.get('/api/dev/catalog').then(r => setTags(r.data)).catch(() => {});
+    api.get('/api/dev/catalog').then(r => { setTags(r.data); setTagsError(null); })
+      .catch(err => setTagsError(err.response?.status === 404 ? STALE_BACKEND : 'The label list did not load. Is the backend running?'));
   }, [rater]);
 
   // LLM second opinions for the round on screen (cached server-side, so revisits cost nothing)
@@ -194,7 +198,7 @@ export default function DevTelemetryLabeler() {
     setLlm({ id: cardId, loading: true, opinions: [] });
     api.get('/api/dev/llm-opinions', { params: { candidate: cardId } })
       .then(r => live && setLlm({ id: cardId, loading: false, opinions: r.data.opinions || [] }))
-      .catch(() => live && setLlm({ id: cardId, loading: false, opinions: [], failed: true }));
+      .catch(err => live && setLlm({ id: cardId, loading: false, opinions: [], failed: err.response?.status === 404 ? STALE_BACKEND : 'Could not reach the backend for LLM opinions.' }));
     return () => { live = false; };
   }, [cardId]);
 
@@ -501,7 +505,7 @@ export default function DevTelemetryLabeler() {
                 <div className="rounded-lg border border-line bg-ink/50 p-3 space-y-2.5" aria-live="polite">
                   <div className="text-secondary font-semibold">Second opinions from LLMs</div>
                   {llm.loading && <div className="text-secondary text-muted">Asking the LLMs…</div>}
-                  {llm.failed && <div className="text-secondary text-amber-300">Could not reach the backend for LLM opinions.</div>}
+                  {llm.failed && <div className="text-secondary text-amber-300">{llm.failed}</div>}
                   {llm.opinions.map(o => (
                     <div key={o.provider} className="text-secondary space-y-0.5">
                       <div><span className="font-semibold">{o.name}</span> <span className="text-muted">{o.model}</span></div>
@@ -563,6 +567,7 @@ export default function DevTelemetryLabeler() {
               ) : (
                 <div className="space-y-2">
                   <div className="text-fg/85">What was it really? <span className="text-muted">(Esc to go back)</span></div>
+                  {tagsError && <div role="alert" className="text-secondary text-amber-300">{tagsError}</div>}
                   <input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder={`Search ${Object.keys(tags).length} labels (e.g. ego, spike, eco)`}
                     aria-label="Search labels" className="w-full bg-ink/70 border border-line rounded-lg px-3 py-2" />
                   <div className="max-h-[28rem] overflow-y-auto space-y-3 pr-1">

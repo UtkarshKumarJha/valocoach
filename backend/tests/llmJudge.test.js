@@ -93,3 +93,14 @@ test('a short 429 is retried once; OpenRouter gets fallbacks, Groq low reasoning
   expect(bodies.find(b => b.models)?.models.length).toBeGreaterThan(1);
   expect(bodies.find(b => b.model === 'openai/gpt-oss-120b').reasoning_effort).toBe('low');
 });
+
+test('every catalogue label has a name, a known kind, a theme and a rule; LLM IDs are accepted for all of them', () => {
+  const catalog = require('../src/config/labelCatalog.json');
+  for (const [id, v] of Object.entries(catalog)) {
+    expect(id).toMatch(/^[A-Z0-9_]+$/);
+    expect(['flaw', 'good', 'info']).toContain(v.kind);
+    expect(v.name && v.theme && v.rule).toBeTruthy();
+    expect(parseOpinion(`{"label":"${id}"}`).label).toBe(id);
+  }
+  expect(catalog.CROSSFIRE_DEATH && catalog.OVERPUSHED).toBeTruthy();
+});

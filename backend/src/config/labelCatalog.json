@@ -83,6 +83,97 @@
   "theme": "Peeks and duels",
   "detector": true
  },
+ "CROSSFIRE_KILL": {
+  "name": "Crossfire kill",
+  "kind": "good",
+  "rule": "Got the kill while a teammate covered the victim from a >45° different angle.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "DOUBLE_SWING": {
+  "name": "Double swing",
+  "kind": "good",
+  "rule": "They and a teammate both got kills in the same fight within 1.5 s.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "DOUBLED_ANGLE": {
+  "name": "Doubled angle",
+  "kind": "flaw",
+  "rule": "At their death the nearest teammate watched the same direction, and the killer came from the open side.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "SHOTGUN_CORNER_DEATH": {
+  "name": "Shotgun corner death",
+  "kind": "flaw",
+  "rule": "Cleared a tight corner into a shotgun with no util or trade.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "HUGGED_CORNER": {
+  "name": "Hugged corner",
+  "kind": "flaw",
+  "rule": "Held right on the cover edge, so the swinging enemy crossed the screen too fast to hit.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "COMMON_ANGLE_PREAIMED": {
+  "name": "Common angle preaimed",
+  "kind": "flaw",
+  "rule": "Held the default spot and got one-tapped on arrival.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "LONG_RANGE_DUEL": {
+  "name": "Long range duel",
+  "kind": "info",
+  "rule": "Duel at more than 35 m.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "CROSSFIRE_DEATH": {
+  "name": "Died in a crossfire",
+  "kind": "flaw",
+  "rule": "Two enemies covered the spot from different angles, so taking either fight left them open to the other.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "DOUBLE_PEEKED": {
+  "name": "Double-peeked",
+  "kind": "flaw",
+  "rule": "Two enemies swung on them at the same time and they could only fight one.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "PEEKED_INTO_STACK": {
+  "name": "Pushed into a stack",
+  "kind": "flaw",
+  "rule": "Pushed or peeked into an area where three or more enemies were waiting.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "DIED_TO_OFF_ANGLE": {
+  "name": "Died to an off-angle",
+  "kind": "flaw",
+  "rule": "Killed from an unusual spot they had not checked.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "DIDNT_CLEAR_ANGLE": {
+  "name": "Skipped a common angle",
+  "kind": "flaw",
+  "rule": "Walked past a standard angle without checking it and was shot from there.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "PATIENT_HOLD_KILL": {
+  "name": "Patient hold paid off",
+  "kind": "good",
+  "rule": "Held an angle and let the enemy walk into it instead of peeking.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
  "UNSUPPORTED_ENTRY": {
   "name": "Unsupported entry",
   "kind": "flaw",
@@ -181,6 +272,41 @@
   "theme": "Spacing and positioning",
   "detector": true
  },
+ "OVERPUSHED": {
+  "name": "Overpushed",
+  "kind": "flaw",
+  "rule": "Pushed further than the team could support (ahead of everyone, past the site or deep into enemy space) and died there.",
+  "theme": "Spacing and positioning",
+  "detector": false
+ },
+ "CAUGHT_IN_THE_OPEN": {
+  "name": "Caught in the open",
+  "kind": "flaw",
+  "rule": "Crossed open ground (mid, a long lane) with no cover or utility and got picked.",
+  "theme": "Spacing and positioning",
+  "detector": false
+ },
+ "DIED_TO_FLANK": {
+  "name": "Died to a flank",
+  "kind": "flaw",
+  "rule": "Killed by an enemy who came from behind the team's line; nobody was watching that way.",
+  "theme": "Spacing and positioning",
+  "detector": false
+ },
+ "TOO_PASSIVE": {
+  "name": "Too passive",
+  "kind": "flaw",
+  "rule": "Waited too long instead of joining the fight or the retake, and got cleared or left the team short.",
+  "theme": "Spacing and positioning",
+  "detector": false
+ },
+ "PUNISHED_OVERPUSH": {
+  "name": "Punished an overpush",
+  "kind": "good",
+  "rule": "Killed an enemy who had pushed too far from their team.",
+  "theme": "Spacing and positioning",
+  "detector": false
+ },
  "DOESNT_TRADE": {
   "name": "Didn't trade",
   "kind": "flaw",
@@ -201,6 +327,62 @@
   "rule": "Died while the team was up by 2+ players (e.g. 5v3), and nobody traded within 5 s.",
   "theme": "Numbers and round state",
   "detector": true
+ },
+ "FORCED_WHILE_DOWN": {
+  "name": "Forced while down",
+  "kind": "info",
+  "rule": "A fight forced while down in numbers. Low blame.",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "FIRST_DEATH_UNTRADED": {
+  "name": "First death untraded",
+  "kind": "flaw",
+  "rule": "Their team's first death, and nobody traded it.",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "GOT_TRADED": {
+  "name": "Got traded",
+  "kind": "good",
+  "rule": "Their killer was killed within 3 s.",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "TRADE_TOO_LATE": {
+  "name": "Trade too late",
+  "kind": "info",
+  "rule": "They killed a teammate's killer 3 to 6 s later (outside the window).",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "ENTRY_UNFOLLOWED": {
+  "name": "Entry unfollowed",
+  "kind": "info",
+  "rule": "They entered and nobody followed within the trade window. Not their fault.",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "INFO_DEATH_ROUND_WON": {
+  "name": "Info death round won",
+  "kind": "info",
+  "rule": "First death, but the team won the round.",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "DESPERATION_PEEK": {
+  "name": "Desperation peek",
+  "kind": "info",
+  "rule": "A peek forced by the clock (attack under 15 s with no plant, or stopping a defuse).",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "LAST_ALIVE_HUNT_DEATH": {
+  "name": "Last alive hunt death",
+  "kind": "flaw",
+  "rule": "Last alive post-plant attacker died 15 m+ from the spike, hunting.",
+  "theme": "Numbers and round state",
+  "detector": false
  },
  "DIED_TO_ECO": {
   "name": "Died to an eco",
@@ -229,6 +411,62 @@
   "rule": "Got a kill on a buy of 2000 or less against an enemy with 3900+.",
   "theme": "Economy",
   "detector": true
+ },
+ "FORCE_BUY_KILL": {
+  "name": "Force buy kill",
+  "kind": "good",
+  "rule": "A kill on a team force-buy against a full buy.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "BROKE_THE_SAVE": {
+  "name": "Broke the save",
+  "kind": "flaw",
+  "rule": "Bought big while most of the team saved.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "DIDNT_BUY_WITH_TEAM": {
+  "name": "Didnt buy with team",
+  "kind": "flaw",
+  "rule": "Ecoed while the team full-bought, with 3900+ in the bank.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "FOUGHT_ON_SAVE": {
+  "name": "Fought on save",
+  "kind": "flaw",
+  "rule": "Took a fight with no upside on a save round.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "BONUS_ROUND_GREED": {
+  "name": "Bonus round greed",
+  "kind": "flaw",
+  "rule": "Died dry on the bonus round after winning the pistol round.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "GUN_FED_TO_ENEMY": {
+  "name": "Gun fed to enemy",
+  "kind": "flaw",
+  "rule": "An enemy later killed with the gun they dropped.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "GUN_PICKUP_DEATH": {
+  "name": "Gun pickup death",
+  "kind": "flaw",
+  "rule": "Died going for a dropped gun in contested space.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "ROUND_TYPE": {
+  "name": "Round type",
+  "kind": "info",
+  "rule": "Pistol / bonus / eco / force / full buy, as a context tag.",
+  "theme": "Economy",
+  "detector": false
  },
  "SAT_ON_SPIKE": {
   "name": "Sat on the spike",
@@ -265,82 +503,96 @@
   "theme": "Spike and post-plant",
   "detector": true
  },
+ "DIED_RIGHT_AFTER_PLANT": {
+  "name": "Died right after plant",
+  "kind": "info",
+  "rule": "Died within 10 s of their own plant.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "UNSAFE_PLANT_DEATH": {
+  "name": "Unsafe plant death",
+  "kind": "flaw",
+  "rule": "Planted in the open with no cover and died on or right after the plant.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "POST_PLANT_CROSSFIRE_KILL": {
+  "name": "Post plant crossfire kill",
+  "kind": "good",
+  "rule": "A post-plant kill while two attackers watched the spike from >60° apart.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "POST_PLANT_OVERPEEK": {
+  "name": "Post plant overpeek",
+  "kind": "flaw",
+  "rule": "Went hunting after the plant instead of playing time.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "LET_DEFUSE_HAPPEN": {
+  "name": "Let defuse happen",
+  "kind": "flaw",
+  "rule": "Attacker alive and more than 20 m away when the defuse finished.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "STICK_COVER_KILL": {
+  "name": "Stick cover kill",
+  "kind": "good",
+  "rule": "Killed someone challenging a teammate's defuse.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "UTIL_DENIED_DEFUSE": {
+  "name": "Util denied defuse",
+  "kind": "good",
+  "rule": "An ability killed or forced off the defuser.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "HOPELESS_RETAKE_DEATH": {
+  "name": "Hopeless retake death",
+  "kind": "flaw",
+  "rule": "Died retaking after a defuse was already impossible (should have saved).",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "LATE_NO_PLANT_DEATH": {
+  "name": "Late no plant death",
+  "kind": "info",
+  "rule": "Attacker died after ~85 s with the spike not planted.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "SLOW_ROUND_WASTE": {
+  "name": "Slow round waste",
+  "kind": "flaw",
+  "rule": "A mid-round fight or hesitation that left too little time to plant.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "SPIKE_CARRIER_ENTRY": {
+  "name": "Spike carrier entry",
+  "kind": "flaw",
+  "rule": "The spike carrier took first contact.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "FELL_FOR_FAKE": {
+  "name": "Fell for fake",
+  "kind": "flaw",
+  "rule": "A post-plant attacker left cover on the defuse sound and died.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
  "EXIT_FRAG": {
   "name": "Exit frag",
   "kind": "info",
   "rule": "Kill after the enemy could no longer win the round (too late to defuse, or too late to plant).",
   "theme": "Selfish / stat play",
   "detector": true
- },
- "GOT_AWAY_WITH_IT": {
-  "name": "Got away with it",
-  "kind": "flaw",
-  "rule": "A fight the situation said to avoid (dry, two enemies watching, no trader) that they won anyway.",
-  "theme": "Decision vs outcome",
-  "detector": false
- },
- "AIM_CARRIED_PEEK": {
-  "name": "Aim carried peek",
-  "kind": "info",
-  "rule": "A disadvantaged peek (enemy pre-aimed, no info) won on raw aim.",
-  "theme": "Decision vs outcome",
-  "detector": false
- },
- "GIFT_KILL": {
-  "name": "Gift kill",
-  "kind": "info",
-  "rule": "The kill came from the enemy's mistake: looking away, busy with someone else.",
-  "theme": "Decision vs outcome",
-  "detector": false
- },
- "RIGHT_PLAY_LOST": {
-  "name": "Right play lost",
-  "kind": "good",
-  "rule": "A sound setup (trader near, util used, off-angle) and the duel was lost anyway. Don't punish it.",
-  "theme": "Decision vs outcome",
-  "detector": false
- },
- "FAIR_DUEL_LOST": {
-  "name": "Fair duel lost",
-  "kind": "info",
-  "rule": "Even 1v1, both facing each other, similar guns, lost on aim. An aim note, not a positioning note.",
-  "theme": "Decision vs outcome",
-  "detector": false
- },
- "CLOSE_DUEL_LOST": {
-  "name": "Close duel lost",
-  "kind": "info",
-  "rule": "Died after doing 100+ damage to the killer.",
-  "theme": "Decision vs outcome",
-  "detector": false
- },
- "WHIFFED": {
-  "name": "Whiffed",
-  "kind": "flaw",
-  "rule": "Had the first look (killer not facing them) and still lost.",
-  "theme": "Decision vs outcome",
-  "detector": false
- },
- "VALUE_DEATH": {
-  "name": "Value death",
-  "kind": "good",
-  "rule": "The death bought something: it was traded within 3 s or the team took the site.",
-  "theme": "Decision vs outcome",
-  "detector": false
- },
- "EMPTY_DEATH": {
-  "name": "Empty death",
-  "kind": "flaw",
-  "rule": "Died for nothing: no damage, no trade, no space.",
-  "theme": "Decision vs outcome",
-  "detector": false
- },
- "LEFT_ALONE": {
-  "name": "Left alone",
-  "kind": "info",
-  "rule": "Team rotated away or stacked elsewhere; not their choice.",
-  "theme": "Decision vs outcome",
-  "detector": false
  },
  "CLEANUP_KILL": {
   "name": "Cleanup kill",
@@ -410,6 +662,76 @@
   "kind": "info",
   "rule": "Spread out on purpose to take isolated 1v1s instead of hitting together.",
   "theme": "Selfish / stat play",
+  "detector": false
+ },
+ "GOT_AWAY_WITH_IT": {
+  "name": "Got away with it",
+  "kind": "flaw",
+  "rule": "A fight the situation said to avoid (dry, two enemies watching, no trader) that they won anyway.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "AIM_CARRIED_PEEK": {
+  "name": "Aim carried peek",
+  "kind": "info",
+  "rule": "A disadvantaged peek (enemy pre-aimed, no info) won on raw aim.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "GIFT_KILL": {
+  "name": "Gift kill",
+  "kind": "info",
+  "rule": "The kill came from the enemy's mistake: looking away, busy with someone else.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "RIGHT_PLAY_LOST": {
+  "name": "Right play lost",
+  "kind": "good",
+  "rule": "A sound setup (trader near, util used, off-angle) and the duel was lost anyway. Don't punish it.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "FAIR_DUEL_LOST": {
+  "name": "Fair duel lost",
+  "kind": "info",
+  "rule": "Even 1v1, both facing each other, similar guns, lost on aim. An aim note, not a positioning note.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "CLOSE_DUEL_LOST": {
+  "name": "Close duel lost",
+  "kind": "info",
+  "rule": "Died after doing 100+ damage to the killer.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "WHIFFED": {
+  "name": "Whiffed",
+  "kind": "flaw",
+  "rule": "Had the first look (killer not facing them) and still lost.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "VALUE_DEATH": {
+  "name": "Value death",
+  "kind": "good",
+  "rule": "The death bought something: it was traded within 3 s or the team took the site.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "EMPTY_DEATH": {
+  "name": "Empty death",
+  "kind": "flaw",
+  "rule": "Died for nothing: no damage, no trade, no space.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "LEFT_ALONE": {
+  "name": "Left alone",
+  "kind": "info",
+  "rule": "Team rotated away or stacked elsewhere; not their choice.",
+  "theme": "Decision vs outcome",
   "detector": false
  },
  "EGO_PEEK": {
@@ -629,55 +951,6 @@
   "theme": "Hero, instinct, clutch",
   "detector": false
  },
- "CROSSFIRE_KILL": {
-  "name": "Crossfire kill",
-  "kind": "good",
-  "rule": "Got the kill while a teammate covered the victim from a >45° different angle.",
-  "theme": "Peeks and duels",
-  "detector": false
- },
- "DOUBLE_SWING": {
-  "name": "Double swing",
-  "kind": "good",
-  "rule": "They and a teammate both got kills in the same fight within 1.5 s.",
-  "theme": "Peeks and duels",
-  "detector": false
- },
- "DOUBLED_ANGLE": {
-  "name": "Doubled angle",
-  "kind": "flaw",
-  "rule": "At their death the nearest teammate watched the same direction, and the killer came from the open side.",
-  "theme": "Peeks and duels",
-  "detector": false
- },
- "SHOTGUN_CORNER_DEATH": {
-  "name": "Shotgun corner death",
-  "kind": "flaw",
-  "rule": "Cleared a tight corner into a shotgun with no util or trade.",
-  "theme": "Peeks and duels",
-  "detector": false
- },
- "HUGGED_CORNER": {
-  "name": "Hugged corner",
-  "kind": "flaw",
-  "rule": "Held right on the cover edge, so the swinging enemy crossed the screen too fast to hit.",
-  "theme": "Peeks and duels",
-  "detector": false
- },
- "COMMON_ANGLE_PREAIMED": {
-  "name": "Common angle preaimed",
-  "kind": "flaw",
-  "rule": "Held the default spot and got one-tapped on arrival.",
-  "theme": "Peeks and duels",
-  "detector": false
- },
- "LONG_RANGE_DUEL": {
-  "name": "Long range duel",
-  "kind": "info",
-  "rule": "Duel at more than 35 m.",
-  "theme": "Peeks and duels",
-  "detector": false
- },
  "LOST_WITH_BETTER_GUN": {
   "name": "Lost with better gun",
   "kind": "flaw",
@@ -858,202 +1131,6 @@
   "kind": "info",
   "rule": "Died blinded by their own team's flash.",
   "theme": "Utility",
-  "detector": false
- },
- "FORCE_BUY_KILL": {
-  "name": "Force buy kill",
-  "kind": "good",
-  "rule": "A kill on a team force-buy against a full buy.",
-  "theme": "Economy",
-  "detector": false
- },
- "BROKE_THE_SAVE": {
-  "name": "Broke the save",
-  "kind": "flaw",
-  "rule": "Bought big while most of the team saved.",
-  "theme": "Economy",
-  "detector": false
- },
- "DIDNT_BUY_WITH_TEAM": {
-  "name": "Didnt buy with team",
-  "kind": "flaw",
-  "rule": "Ecoed while the team full-bought, with 3900+ in the bank.",
-  "theme": "Economy",
-  "detector": false
- },
- "FOUGHT_ON_SAVE": {
-  "name": "Fought on save",
-  "kind": "flaw",
-  "rule": "Took a fight with no upside on a save round.",
-  "theme": "Economy",
-  "detector": false
- },
- "BONUS_ROUND_GREED": {
-  "name": "Bonus round greed",
-  "kind": "flaw",
-  "rule": "Died dry on the bonus round after winning the pistol round.",
-  "theme": "Economy",
-  "detector": false
- },
- "GUN_FED_TO_ENEMY": {
-  "name": "Gun fed to enemy",
-  "kind": "flaw",
-  "rule": "An enemy later killed with the gun they dropped.",
-  "theme": "Economy",
-  "detector": false
- },
- "GUN_PICKUP_DEATH": {
-  "name": "Gun pickup death",
-  "kind": "flaw",
-  "rule": "Died going for a dropped gun in contested space.",
-  "theme": "Economy",
-  "detector": false
- },
- "ROUND_TYPE": {
-  "name": "Round type",
-  "kind": "info",
-  "rule": "Pistol / bonus / eco / force / full buy, as a context tag.",
-  "theme": "Economy",
-  "detector": false
- },
- "DIED_RIGHT_AFTER_PLANT": {
-  "name": "Died right after plant",
-  "kind": "info",
-  "rule": "Died within 10 s of their own plant.",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "UNSAFE_PLANT_DEATH": {
-  "name": "Unsafe plant death",
-  "kind": "flaw",
-  "rule": "Planted in the open with no cover and died on or right after the plant.",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "POST_PLANT_CROSSFIRE_KILL": {
-  "name": "Post plant crossfire kill",
-  "kind": "good",
-  "rule": "A post-plant kill while two attackers watched the spike from >60° apart.",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "POST_PLANT_OVERPEEK": {
-  "name": "Post plant overpeek",
-  "kind": "flaw",
-  "rule": "Went hunting after the plant instead of playing time.",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "LET_DEFUSE_HAPPEN": {
-  "name": "Let defuse happen",
-  "kind": "flaw",
-  "rule": "Attacker alive and more than 20 m away when the defuse finished.",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "STICK_COVER_KILL": {
-  "name": "Stick cover kill",
-  "kind": "good",
-  "rule": "Killed someone challenging a teammate's defuse.",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "UTIL_DENIED_DEFUSE": {
-  "name": "Util denied defuse",
-  "kind": "good",
-  "rule": "An ability killed or forced off the defuser.",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "HOPELESS_RETAKE_DEATH": {
-  "name": "Hopeless retake death",
-  "kind": "flaw",
-  "rule": "Died retaking after a defuse was already impossible (should have saved).",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "LATE_NO_PLANT_DEATH": {
-  "name": "Late no plant death",
-  "kind": "info",
-  "rule": "Attacker died after ~85 s with the spike not planted.",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "SLOW_ROUND_WASTE": {
-  "name": "Slow round waste",
-  "kind": "flaw",
-  "rule": "A mid-round fight or hesitation that left too little time to plant.",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "SPIKE_CARRIER_ENTRY": {
-  "name": "Spike carrier entry",
-  "kind": "flaw",
-  "rule": "The spike carrier took first contact.",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "FELL_FOR_FAKE": {
-  "name": "Fell for fake",
-  "kind": "flaw",
-  "rule": "A post-plant attacker left cover on the defuse sound and died.",
-  "theme": "Spike and post-plant",
-  "detector": false
- },
- "FORCED_WHILE_DOWN": {
-  "name": "Forced while down",
-  "kind": "info",
-  "rule": "A fight forced while down in numbers. Low blame.",
-  "theme": "Numbers and round state",
-  "detector": false
- },
- "FIRST_DEATH_UNTRADED": {
-  "name": "First death untraded",
-  "kind": "flaw",
-  "rule": "Their team's first death, and nobody traded it.",
-  "theme": "Numbers and round state",
-  "detector": false
- },
- "GOT_TRADED": {
-  "name": "Got traded",
-  "kind": "good",
-  "rule": "Their killer was killed within 3 s.",
-  "theme": "Numbers and round state",
-  "detector": false
- },
- "TRADE_TOO_LATE": {
-  "name": "Trade too late",
-  "kind": "info",
-  "rule": "They killed a teammate's killer 3 to 6 s later (outside the window).",
-  "theme": "Numbers and round state",
-  "detector": false
- },
- "ENTRY_UNFOLLOWED": {
-  "name": "Entry unfollowed",
-  "kind": "info",
-  "rule": "They entered and nobody followed within the trade window. Not their fault.",
-  "theme": "Numbers and round state",
-  "detector": false
- },
- "INFO_DEATH_ROUND_WON": {
-  "name": "Info death round won",
-  "kind": "info",
-  "rule": "First death, but the team won the round.",
-  "theme": "Numbers and round state",
-  "detector": false
- },
- "DESPERATION_PEEK": {
-  "name": "Desperation peek",
-  "kind": "info",
-  "rule": "A peek forced by the clock (attack under 15 s with no plant, or stopping a defuse).",
-  "theme": "Numbers and round state",
-  "detector": false
- },
- "LAST_ALIVE_HUNT_DEATH": {
-  "name": "Last alive hunt death",
-  "kind": "flaw",
-  "rule": "Last alive post-plant attacker died 15 m+ from the spike, hunting.",
-  "theme": "Numbers and round state",
   "detector": false
  },
  "CAUGHT_ROTATING": {

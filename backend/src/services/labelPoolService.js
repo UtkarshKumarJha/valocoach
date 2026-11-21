@@ -95,8 +95,8 @@ function addToFrontier(entry) {
   }
 }
 
-/** Builds labeling candidates for all 10 players of a match and appends them to the index. */
-function indexMatch(rec) {
+/** Builds labeling candidates for all 10 players of a match and appends the new ones to the index. */
+function indexMatch(rec, keep = () => true) {
   const m = rec.match;
   const lines = [];
   for (const p of m.all_players || []) {
@@ -109,6 +109,7 @@ function indexMatch(rec) {
     }
     if (data.subject.toLowerCase() !== riotId.toLowerCase()) continue;
     for (const s of data.situations) {
+      if (!keep(s)) continue;
       const c = {
         id: crypto.createHash('sha1').update(`${m.matchId}|${p.puuid}|${s.id}`).digest('hex').slice(0, 16), // opaque: no PUUID reaches the browser
         sid: s.id,
@@ -125,6 +126,7 @@ function indexMatch(rec) {
         source: rec.source,
         round: s.round
       };
+      if (candidateById.has(c.id)) continue;
       candidates.push(c);
       candidateById.set(c.id, c);
       lines.push(JSON.stringify(c));
@@ -184,7 +186,29 @@ function init() {
     bootstrapFromStoreCache();
     saveState();
   }
+  backfillExtended();
   refreshLabelIndex();
+}
+
+// Bump when extended detectors change, so matches already in the pool get the new candidates once
+const EXTENDED_INDEX_VERSION = 1;
+
+/** One-time pass: adds extended-detector candidates for matches indexed before those detectors existed. */
+function backfillExtended() {
+  if (state.extendedIndexVersion === EXTENDED_INDEX_VERSION) return;
+  const files = fs.readdirSync(MATCH_DIR).filter(f => f.endsWith('.json'));
+  const before = candidates.length;
+  console.log(`[labelPool] Adding extended-detector rounds for ${files.length} pooled matches (one time)...`);
+  for (const f of files) {
+    try {
+      indexMatch(JSON.parse(fs.readFileSync(path.join(MATCH_DIR, f), 'utf8')), s => s.extended);
+    } catch (err) {
+      console.warn(`[labelPool] Skipped ${f}: ${err.message}`);
+    }
+  }
+  state.extendedIndexVersion = EXTENDED_INDEX_VERSION;
+  saveState();
+  console.log(`[labelPool] Added ${candidates.length - before} extended-detector rounds.`);
 }
 
 /** Picks the next account: least-represented source first, then least-represented rank band. */

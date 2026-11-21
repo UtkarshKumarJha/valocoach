@@ -4,6 +4,7 @@ const Label = require('../models/Label');
 const isMongoLive = () => mongoose.connection.readyState === 1;
 const path = require('path');
 const { detectRoundSituations, getSideForRound, groupKillsByRound, getPlayerTeam } = require('./situationDetectors');
+const { detectExtendedSituations } = require('./extendedDetectors');
 const { getRoleForMatch, getRoleForAgent } = require('./agentRoleService');
 const { SPATIAL_CONFIG } = require('../config/telemetryConfig');
 
@@ -308,6 +309,37 @@ function getCandidateSituations(options = {}) {
       }
     });
 
+    // 1b. Extended detectors (labeler only): each names its exact kill, so the card pins that moment
+    const playerStats = Array.isArray(r.player_stats) ? r.player_stats : (r.all_player_stats || []);
+    detectExtendedSituations({
+      matchId, roundNum, side, role, team: subjectTeam,
+      killEvents: roundKills, playerStats,
+      plantEvents: r.plant_events || (r.plant ? [r.plant] : []),
+      playerRiotId: subjectRiotId, playerPuuid: subjectPuuid,
+      teamSize: allPlayers.filter(p => p.team === subjectTeam).length || 5
+    }).forEach(sit => {
+      const k = roundKills.find(x => Number(x.kill_time_in_round || 0) === sit.killTimeMs);
+      if (!k) return;
+      const elapsedSec = sit.killTimeMs / 1000;
+      const onClockSec = Math.max(0, 100 - elapsedSec);
+      const formatSec = (s) => `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, '0')}`;
+      situations.push({
+        id: `${matchId}_r${roundNum}_${sit.tag}_${Math.floor(sit.killTimeMs)}`,
+        matchId, round: roundNum, side, agent, role,
+        elapsed: formatSec(elapsedSec),
+        elapsedSec: Number(elapsedSec.toFixed(1)),
+        onClock: formatSec(onClockSec),
+        clockDisplay: `${formatSec(elapsedSec)} elapsed (${formatSec(onClockSec)} on-clock)`,
+        category: 'flagged',
+        extended: true,
+        detector_tag: sit.tag,
+        polarity: sit.polarity,
+        cue: `Round ${roundNum} [${side.toUpperCase()}]: ${sit.tag.replace(/_/g, ' ')} detected at ${formatSec(elapsedSec)} elapsed.`,
+        evidence: sit.evidence,
+        snapshot: buildRadarSnapshot(k, matchData, subjectRiotId, subjectPuuid)
+      });
+    });
+
     // 2. Scan kills for Borderline & Unflagged candidates
     roundKills.forEach((k, kIdx) => {
       const isVictim = k.victim_display_name?.toLowerCase() === subjectRiotId.toLowerCase();
@@ -433,6 +465,14 @@ function getCandidateSituations(options = {}) {
   };
 }
 
+// Allowed values for the optional judgement fields on a verdict
+const VERDICT_CHOICES = {
+  decision: ['good', 'neutral', 'bad'],
+  motive: ['team', 'objective', 'self', 'instinct', 'emotion', 'forced'],
+  outcome: ['won', 'lost', 'teammate'],
+  phase: ['pre-plant', 'post-plant']
+};
+
 /**
  * Appends a verified verdict to data/labels.jsonl
  * Format: {matchId, round, elapsed, agent, side, detector_tag, human_label, justified, confidence, why, rater}
@@ -458,7 +498,12 @@ async function appendVerdict(verdict) {
     map,
     rank_band,
     source,
-    utility_blocked // labeler said missing utility info would change the answer
+    utility_blocked, // labeler said missing utility info would change the answer
+    decision, // human: was it a good idea, whatever the result
+    motive,   // human: why they did it
+    outcome,  // auto from the card: did the subject win the fight
+    numbers,  // auto: alive count before the kill, e.g. "4v3"
+    phase     // auto: pre-plant / post-plant
   } = verdict;
 
   if (!matchId) throw new Error('matchId is required');
@@ -467,6 +512,14 @@ async function appendVerdict(verdict) {
   if (justified !== 'Y' && justified !== 'N') throw new Error('justified must be "Y" or "N"');
   if (![1, 2, 3].includes(Number(confidence))) throw new Error('confidence must be 1, 2, or 3');
   if (typeof why !== 'string') throw new Error('why must be a string');
+  const oneOf = (v, name, allowed) => {
+    if (v != null && v !== '' && !allowed.includes(v)) throw new Error(`${name} must be one of: ${allowed.join(', ')}`);
+  };
+  oneOf(decision, 'decision', VERDICT_CHOICES.decision);
+  oneOf(motive, 'motive', VERDICT_CHOICES.motive);
+  oneOf(outcome, 'outcome', VERDICT_CHOICES.outcome);
+  oneOf(phase, 'phase', VERDICT_CHOICES.phase);
+  if (numbers != null && numbers !== '' && !/^[0-5]v[0-5]$/.test(String(numbers))) throw new Error('numbers must look like 4v3');
 
   const record = {
     matchId: String(matchId),
@@ -483,7 +536,7 @@ async function appendVerdict(verdict) {
     created_at: new Date().toISOString()
   };
   // Label-pool provenance (optional): lets us stratify precision/recall by source, rank band, map, role
-  const extras = { candidate_id, category, role, map, rank_band, source, utility_blocked };
+  const extras = { candidate_id, category, role, map, rank_band, source, utility_blocked, decision, motive, outcome, numbers, phase };
   for (const [k, v] of Object.entries(extras)) if (v != null && v !== '') record[k] = String(v);
 
   // Ensure data directory exists

@@ -227,3 +227,24 @@ describe('agent roles', () => {
     expect(getRoleForAgent('Tejo')).toBe('Initiator');
   });
 });
+
+describe('Henrik rate limit', () => {
+  const { TokenBucket } = require('../src/services/ingestionQueue');
+  test('the bucket trusts Henrik\'s remaining budget and waits for the reset when it is spent', async () => {
+    const b = new TokenBucket(30, 0.5);
+    b.observe({ 'x-ratelimit-remaining': '12', 'x-ratelimit-reset': '40' });
+    expect(b.tokens).toBeLessThanOrEqual(12);
+    expect(b.blockedUntil).toBe(0);
+    b.observe({ 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '1' });
+    expect(b.blockedUntil).toBeGreaterThan(Date.now());
+    const t = Date.now();
+    b.tokens = 30; // even with tokens left, nothing goes out before Henrik's reset
+    await b.acquire(1);
+    expect(Date.now() - t).toBeGreaterThanOrEqual(1000);
+  });
+  test('responses without rate-limit headers change nothing', () => {
+    const b = new TokenBucket(30, 0.5);
+    b.observe({});
+    expect(b.tokens).toBe(30);
+  });
+});

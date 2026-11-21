@@ -14,7 +14,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
 const valorantApiService = require('./valorantApiService');
-const { globalTokenBucket } = require('./ingestionQueue');
+const { globalTokenBucket, LIST_CALL_COST } = require('./ingestionQueue');
 const { normalizeV4Match } = require('../adapters/v4PayloadAdapter');
 const { isSupportedQueue, getTierBand } = require('../config/telemetryConfig');
 const { getCandidateSituations, buildRadarSnapshot, getLabels } = require('./devTelemetryService');
@@ -26,7 +26,7 @@ const STATE_FILE = path.join(POOL_DIR, 'state.json');
 const INDEX_FILE = path.join(POOL_DIR, 'candidates.jsonl');
 const STORE_CACHE_FILE = path.resolve(__dirname, '..', '..', 'data', 'store_cache.json');
 
-const CRAWL_COST = 6;                  // token units per list call: 1 request + Henrik's background Riot fetches
+const CRAWL_COST = LIST_CALL_COST;     // token units per list call (see ingestionQueue)
 const MIN_CRAWL_GAP_MS = 20 * 1000;    // at most ~3 list calls/min, leaving budget for real user syncs
 const ACTIVE_WINDOW_MS = 10 * 60 * 1000;
 const LEASE_MS = 10 * 60 * 1000;       // a served round is held for its rater so friends don't get duplicates

@@ -24,6 +24,20 @@ class TokenBucket {
     this.refillRatePerSec = refillRatePerSec;
     this.lastRefill = Date.now();
     this.isBackingOff = false;
+    this.blockedUntil = 0;
+  }
+
+  /**
+   * Henrik reports the real per-minute budget on every response (x-ratelimit-remaining / -reset).
+   * Trust it over our own estimate: a restart or a costly call can spend the window before we know.
+   */
+  observe(headers = {}) {
+    const remaining = Number(headers['x-ratelimit-remaining']);
+    const resetSec = Number(headers['x-ratelimit-reset']);
+    if (!Number.isFinite(remaining) || !Number.isFinite(resetSec)) return;
+    this.refill();
+    this.tokens = Math.min(this.tokens, remaining);
+    if (remaining <= 1) this.blockedUntil = Math.max(this.blockedUntil, Date.now() + resetSec * 1000 + 500);
   }
 
   refill() {
@@ -35,7 +49,7 @@ class TokenBucket {
 
   async acquire(cost = 2) {
     while (true) {
-      if (this.isBackingOff) {
+      if (this.isBackingOff || Date.now() < this.blockedUntil) {
         await new Promise(r => setTimeout(r, 1000));
         continue;
       }
@@ -53,7 +67,8 @@ class TokenBucket {
   async handle429(retryAfterSec = 5) {
     this.isBackingOff = true;
     this.tokens = 0;
-    const waitMs = Math.max(2000, Number(retryAfterSec || 5) * 1000);
+    // Henrik's reset time (seen by observe) beats a guessed Retry-After
+    const waitMs = Math.max(2000, this.blockedUntil > Date.now() ? this.blockedUntil - Date.now() : Number(retryAfterSec || 5) * 1000);
     console.warn(`[TokenBucket] 429 Rate limit encountered. Backing off for ${waitMs / 1000}s...`);
     await new Promise(resolve => setTimeout(resolve, waitMs));
     this.lastRefill = Date.now();
@@ -62,6 +77,8 @@ class TokenBucket {
 }
 
 const globalTokenBucket = new TokenBucket(30, 0.5);
+// A 10-match list call costs 1 plus up to 1 per match Henrik has to fetch from Riot (measured 2026-11-22: ~10)
+const LIST_CALL_COST = 11;
 
 // Persistent Job State Management
 function loadSyncJobs() {
@@ -169,6 +186,8 @@ function triggerBackgroundSync(region, name, tag) {
 module.exports = {
   TokenBucket,
   globalTokenBucket,
+  LIST_CALL_COST,
+  TokenBucket,
   getSyncProgress,
   triggerBackgroundSync
 };

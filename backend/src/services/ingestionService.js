@@ -8,7 +8,7 @@ const storeService = require('./storeService');
  * Paginates Henrik v4 matches API (10 per page) with rate-limit pacing and 429 backoff.
  */
 exports.ingestPlayerData = async (region, name, tag, targetCount = 50, onProgress = null) => {
-  const { globalTokenBucket } = require('./ingestionQueue'); // shared with the label-pool crawler
+  const { globalTokenBucket, LIST_CALL_COST } = require('./ingestionQueue'); // shared with the label-pool crawler
   const riotId = `${name}#${tag}`.toLowerCase();
   const jobId = `sync_${riotId}_${Date.now()}`;
 
@@ -62,7 +62,7 @@ exports.ingestPlayerData = async (region, name, tag, targetCount = 50, onProgres
 
       while (retries <= MAX_RETRIES) {
         try {
-          await globalTokenBucket.acquire(6); // 1 list call + Henrik's background detail fetches
+          await globalTokenBucket.acquire(LIST_CALL_COST);
           rawPageRes = await valorantApiService.fetchPlayerMatchesV4(region, name, tag, startOffset, PAGE_SIZE);
           break;
         } catch (apiErr) {

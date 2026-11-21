@@ -51,6 +51,9 @@ app.listen(PORT, () => {
   console.log(`ValoCoach Backend Server running on port ${PORT}`);
 });
 
+// Refresh agent roles from valorant-api.com (24 h disk cache); offline it falls back to the committed table
+require('./services/agentRoleService').syncAgentRolesFromApi();
+
 // Disable command buffering so queries fail-fast to in-memory store when Mongo is offline
 mongoose.set('bufferCommands', false);
 

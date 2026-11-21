@@ -15,8 +15,8 @@ const SEED_AGENT_ROLES = {
   'yoru': 'Duelist',
   'neon': 'Duelist',
   'iso': 'Duelist',
-  'miks': 'Duelist', // Newly observed competitive duelist
-  'waylay': 'Duelist', // Newly observed competitive duelist
+  'waylay': 'Duelist',
+  'hush': 'Duelist',
   // Initiators
   'sova': 'Initiator',
   'breach': 'Initiator',
@@ -33,6 +33,7 @@ const SEED_AGENT_ROLES = {
   'astra': 'Controller',
   'harbor': 'Controller',
   'clove': 'Controller',
+  'miks': 'Controller',
   // Sentinels
   'killjoy': 'Sentinel',
   'cypher': 'Sentinel',
@@ -40,8 +41,11 @@ const SEED_AGENT_ROLES = {
   'chamber': 'Sentinel',
   'deadlock': 'Sentinel',
   'vyse': 'Sentinel',
-  'hush': 'Sentinel'
+  'veto': 'Sentinel'
 };
+// Checked against valorant-api.com on 2026-11-22; the startup sync adds agents released after that.
+
+const warnedAgents = new Set(); // log an unknown agent once, not once per match
 
 let inMemoryRoles = null;
 let lastSyncTimestamp = 0;
@@ -156,7 +160,10 @@ function getRoleForMatch(match, playerRiotId, playerPuuid) {
 
   const role = getRoleForAgent(agentName);
   if (!role) {
-    console.log(`[agentRoleService] Unknown agent "${agentName}", skipping role-conditioned detectors for match ${matchId}`);
+    if (!warnedAgents.has(agentName)) {
+      warnedAgents.add(agentName);
+      console.log(`[agentRoleService] Unknown agent "${agentName}" (first seen in match ${matchId}); role-conditioned detectors skip it until the role sync knows it`);
+    }
     return null;
   }
 

@@ -190,25 +190,26 @@ function init() {
   refreshLabelIndex();
 }
 
-// Bump when extended detectors change, so matches already in the pool get the new candidates once
-const EXTENDED_INDEX_VERSION = 2; // 2: man-advantage counts revives
+// Bump when any detector or the agent-role table changes: every pooled match is re-indexed once and
+// only candidates not already in the index are added (ids are stable, so existing labels keep matching)
+const EXTENDED_INDEX_VERSION = 3; // 2: man-advantage counts revives; 3: Miks/Hush/Veto roles fixed
 
-/** One-time pass: adds extended-detector candidates for matches indexed before those detectors existed. */
+/** One-time pass per version: adds candidates that newer detectors or role fixes produce for pooled matches. */
 function backfillExtended() {
   if (state.extendedIndexVersion === EXTENDED_INDEX_VERSION) return;
   const files = fs.readdirSync(MATCH_DIR).filter(f => f.endsWith('.json'));
   const before = candidates.length;
-  console.log(`[labelPool] Adding extended-detector rounds for ${files.length} pooled matches (one time)...`);
+  console.log(`[labelPool] Re-checking ${files.length} pooled matches for new rounds to label (one time)...`);
   for (const f of files) {
     try {
-      indexMatch(JSON.parse(fs.readFileSync(path.join(MATCH_DIR, f), 'utf8')), s => s.extended);
+      indexMatch(JSON.parse(fs.readFileSync(path.join(MATCH_DIR, f), 'utf8')));
     } catch (err) {
       console.warn(`[labelPool] Skipped ${f}: ${err.message}`);
     }
   }
   state.extendedIndexVersion = EXTENDED_INDEX_VERSION;
   saveState();
-  console.log(`[labelPool] Added ${candidates.length - before} extended-detector rounds.`);
+  console.log(`[labelPool] Added ${candidates.length - before} rounds to label.`);
 }
 
 /** Picks the next account: least-represented source first, then least-represented rank band. */

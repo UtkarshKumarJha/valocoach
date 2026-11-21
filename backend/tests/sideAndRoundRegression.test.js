@@ -216,3 +216,14 @@ describe('habit moments: where the player stood', () => {
     }
   });
 });
+
+describe('agent roles', () => {
+  const { getRoleForAgent } = require('../src/services/agentRoleService');
+  test('newer agents match the official roles (valorant-api.com, 2026-11-22)', () => {
+    expect(getRoleForAgent('Miks')).toBe('Controller');
+    expect(getRoleForAgent('Hush')).toBe('Duelist');
+    expect(getRoleForAgent('Veto')).toBe('Sentinel');
+    expect(getRoleForAgent('Waylay')).toBe('Duelist');
+    expect(getRoleForAgent('Tejo')).toBe('Initiator');
+  });
+});

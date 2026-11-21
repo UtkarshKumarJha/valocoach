@@ -419,6 +419,8 @@ function hydrate(c) {
     elapsed: s.elapsed,
     clockDisplay: s.clockDisplay,
     plantTimeMs: plantMs,
+    // Where the spike sits once planted, so every post-plant moment can show it (not just the plant frame)
+    spike: r.plant_events?.[0]?.location ? { location: r.plant_events[0].location, site: r.plant_events[0].site || null } : null,
     evidence: anonymizeEvidence(s.evidence, m),
     timeline,
     focusIndex,

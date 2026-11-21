@@ -108,7 +108,7 @@ function formatClock(timeMs, plantTimeMs) {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} in · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`;
 }
 
-function Radar({ snapshot, mapName }) {
+function Radar({ snapshot, mapName, plantedSpike }) {
   const [failedSrc, setFailedSrc] = useState(null); // a broken image URL or CDN hiccup must show, not leave a black map
   const key = (mapName || '').toLowerCase();
   const cfg = MAP_CONFIG[key];
@@ -120,6 +120,7 @@ function Radar({ snapshot, mapName }) {
   const victim = snapshot.allPlayers.find(p => p.isVictim);
   const kPos = pos(killer?.location);
   const vPos = pos(victim?.location);
+  const spikeAt = pos(snapshot.spike || plantedSpike);
 
   return (
     <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-black/60 border border-line">
@@ -134,9 +135,9 @@ function Radar({ snapshot, mapName }) {
           <div key={site.letter} className="absolute -translate-x-1/2 -translate-y-1/2 text-body font-bold text-white/60" style={{ left: `${p.left}%`, top: `${p.top}%` }}>{site.letter}</div>
         );
       })}
-      {snapshot.spike && pos(snapshot.spike) && (
+      {spikeAt && (
         <div title="Spike" className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rotate-45 bg-amber-400 border-2 border-black z-10"
-          style={{ left: `${pos(snapshot.spike).left}%`, top: `${pos(snapshot.spike).top}%` }} />
+          style={{ left: `${spikeAt.left}%`, top: `${spikeAt.top}%` }} />
       )}
       {snapshot.allPlayers.map((p, i) => {
         const at = pos(p.location);
@@ -346,6 +347,11 @@ export default function DevTelemetryLabeler() {
   const snap = card?.timeline?.[frame]?.snapshot;
   const tagInfo = card?.detector_tag ? TAGS[card.detector_tag] : null;
   const ctx = momentContext(card);
+  // Spike shows on every moment after the plant; distance is from the judged player to it
+  const moment = card?.timeline?.[frame];
+  const spikeDown = card?.spike && (moment?.postPlant || moment?.kind === 'plant') ? card.spike : null;
+  const subjectAt = snap?.allPlayers?.find(p => p.isSubject)?.location;
+  const spikeDistM = spikeDown && subjectAt ? Math.round(Math.hypot(subjectAt.x - spikeDown.location.x, subjectAt.y - spikeDown.location.y) / 100) : null;
   const myTotal = status?.labels?.byRater?.[rater] || 0;
   const buckets = Object.keys(status?.pool?.readyByBucket || {}).sort();
 
@@ -394,7 +400,7 @@ export default function DevTelemetryLabeler() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Map + kill timeline */}
           <div className="lg:col-span-7 space-y-3">
-            <Radar snapshot={snap} mapName={card.map} />
+            <Radar snapshot={snap} mapName={card.map} plantedSpike={spikeDown?.location} />
             <div className="flex items-center gap-2">
               <button onClick={() => setFrame(f => Math.max(0, f - 1))} className="p-2 rounded-lg bg-line/60 hover:bg-line" aria-label="Previous kill"><ChevronLeft className="w-4 h-4" /></button>
               <div className="flex-1 flex gap-1.5 overflow-x-auto">
@@ -431,6 +437,11 @@ export default function DevTelemetryLabeler() {
                 </div>
               )}
               {card.timeline[frame]?.kind === 'plant' && <div className="text-fg/85">Spike planted{card.timeline[frame].site ? ` on ${card.timeline[frame].site}` : ''}. Yellow diamond = spike.</div>}
+              {spikeDown && moment?.kind !== 'plant' && (
+                <div className="text-fg/85 tabular-nums">
+                  Spike down{spikeDown.site ? ` on ${spikeDown.site}` : ''} (yellow diamond){spikeDistM != null ? ` · ${spikeDistM} m from the judged player` : ''}
+                </div>
+              )}
             </div>
 
             <div className="rounded-xl bg-panel border border-line p-4 space-y-1.5">

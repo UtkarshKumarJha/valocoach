@@ -38,7 +38,7 @@ export default function MapStage({ mapKey, points, tone, interactive, picked, on
         const p = worldToMiniMap(e.x, e.y, mapKey);
         if (!p) return null;
         const style = { left: `${p.left}%`, top: `${p.top}%` };
-        if (!interactive) return <div key={i} className={`absolute w-2.5 h-2.5 -ml-[5px] -mt-[5px] rounded-full ${TONE[tone]} opacity-50`} style={style} />;
+        if (!interactive) return <div key={i} className={`absolute w-2.5 h-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${TONE[tone]} opacity-50`} style={style} />;
         const on = i === picked;
         return (
           <button key={i} onClick={() => onPick(i)} style={style}

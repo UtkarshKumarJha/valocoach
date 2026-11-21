@@ -48,13 +48,17 @@
   }
 }
 
+/* The layout is drawn at 1640px wide (the owner's screen at 100% zoom). Wider viewports, e.g. browser zoom
+   down to 75%, scale the whole page up in step (everything is in rem); past 4/3 it stops scaling and the grid flexes. */
+html { font-size: clamp(100%, calc(100vw / 102.5), 133.333%); }
+
 body {
   background-color: var(--color-ink);
   /* faint tactical grid, the one decorative layer on the page */
   background-image:
     linear-gradient(color-mix(in srgb, var(--color-line) 12%, transparent) 1px, transparent 1px),
     linear-gradient(90deg, color-mix(in srgb, var(--color-line) 12%, transparent) 1px, transparent 1px);
-  background-size: 48px 48px;
+  background-size: 3rem 3rem;
   color: var(--color-fg);
   font-family: var(--font-sans);
   font-size: var(--text-body);

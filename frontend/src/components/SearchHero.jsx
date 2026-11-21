@@ -7,7 +7,7 @@ function HeroMap() {
   const [imgOk, setImgOk] = useState(true);
   return (
     <div className="hero-map absolute inset-0 pointer-events-none" aria-hidden="true">
-      <div className="absolute aspect-square w-[130vw] -right-[30vw] -top-[20vw] lg:opacity-100 lg:w-[min(1150px,88vw)] lg:-right-[8vw] lg:top-1/2 lg:-translate-y-1/2">
+      <div className="absolute aspect-square w-[130vw] -right-[30vw] -top-[20vw] lg:opacity-100 lg:w-[min(72rem,88vw)] lg:-right-[8vw] lg:top-1/2 lg:-translate-y-1/2">
         {imgOk && (
           <img src={MAP_CONFIG.ascent.icon} alt="" onError={() => setImgOk(false)}
             className="absolute inset-0 w-full h-full object-contain opacity-40 map-tint" />
@@ -49,7 +49,7 @@ export default function SearchHero({ onSearch, isLoading, syncProgress }) {
 
   return (
     <div className="-mx-4 -mt-6">
-      <section className="relative overflow-hidden min-h-[calc(100svh-61px)] flex items-end lg:items-center">
+      <section className="relative overflow-hidden min-h-[calc(100svh-3.8rem)] flex items-end lg:items-center">
         <HeroMap />
         <div className="relative w-full max-w-6xl mx-auto px-4 pt-56 pb-12 lg:py-16">
           {/* entrance: the h1 rises line by line out of masks, then the rest fades up once (index.css .enter-*) */}

@@ -314,7 +314,7 @@ export default function Dashboard({ data, isSwitching }) {
   const tabs = [['debrief', 'Coach summary'], ['chat', 'Ask the coach'], ['economy', 'Economy'], ['trends', 'Trends'], ['details', 'All habits']];
 
   return (
-    <div className={`max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 animate-slide-up ${isSwitching ? 'opacity-60 pointer-events-none' : ''}`}>
+    <div className={`max-w-[100rem] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 animate-slide-up ${isSwitching ? 'opacity-60 pointer-events-none' : ''}`}>
 
       {/* ---------- Player bar: who, how much data, which view ---------- */}
       <Tile className="lg:col-span-12 !py-4 flex flex-wrap items-center gap-x-10 gap-y-3">
@@ -353,7 +353,7 @@ export default function Dashboard({ data, isSwitching }) {
               </div>
             )}
             {/* square map, sized so the whole thing fits on the first screen */}
-            <div className="mx-auto w-full max-w-[max(340px,calc(100svh-380px))] xl:w-[clamp(340px,calc(100svh-380px),780px)]">
+            <div className="mx-auto w-full max-w-[max(21.25rem,calc(100svh-23.75rem))] xl:w-[clamp(21.25rem,calc(100svh-23.75rem),40rem)]">
               <MapStage mapKey={mapKey} points={points} tone={tone} interactive={!!selHabit} picked={pickedIdx} onPick={setPicked} />
             </div>
           </div>

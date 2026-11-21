@@ -73,7 +73,7 @@ function formatClock(timeMs, plantTimeMs) {
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} in · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left`;
 }
 
-function Radar({ snapshot, mapName, plantedSpike }) {
+function Radar({ snapshot, mapName }) {
   const [failedSrc, setFailedSrc] = useState(null); // a broken image URL or CDN hiccup must show, not leave a black map
   const key = (mapName || '').toLowerCase();
   const cfg = MAP_CONFIG[key];
@@ -85,7 +85,7 @@ function Radar({ snapshot, mapName, plantedSpike }) {
   const victim = snapshot.allPlayers.find(p => p.isVictim);
   const kPos = pos(killer?.location);
   const vPos = pos(victim?.location);
-  const spikeAt = pos(snapshot.spike || plantedSpike);
+  const spikeAt = pos(snapshot.spike); // the backend puts the spike in every snapshot after the plant
 
   return (
     <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-black/60 border border-line">
@@ -192,15 +192,13 @@ export default function DevTelemetryLabeler() {
 
   // LLM second opinions for the round on screen (cached server-side, so revisits cost nothing)
   const cardId = card?.candidate_id;
-  useEffect(() => {
-    if (!cardId) return;
-    let live = true;
-    setLlm({ id: cardId, loading: true, opinions: [] });
-    api.get('/api/dev/llm-opinions', { params: { candidate: cardId } })
-      .then(r => live && setLlm({ id: cardId, loading: false, opinions: r.data.opinions || [] }))
-      .catch(err => live && setLlm({ id: cardId, loading: false, opinions: [], failed: err.response?.status === 404 ? STALE_BACKEND : 'Could not reach the backend for LLM opinions.' }));
-    return () => { live = false; };
-  }, [cardId]);
+  const askLlms = useCallback(id => {
+    setLlm({ id, loading: true, opinions: [] });
+    api.get('/api/dev/llm-opinions', { params: { candidate: id } })
+      .then(r => setLlm(cur => (cur?.id === id ? { id, loading: false, opinions: r.data.opinions || [] } : cur)))
+      .catch(err => setLlm(cur => (cur?.id === id ? { id, loading: false, opinions: [], failed: err.response?.status === 404 ? STALE_BACKEND : 'Could not reach the backend for LLM opinions.' } : cur)));
+  }, []);
+  useEffect(() => { if (cardId) askLlms(cardId); }, [cardId, askLlms]);
 
   const loadStatus = useCallback(() => {
     api.get('/api/dev/pool/status').then(r => setStatus(r.data)).catch(() => {});
@@ -389,7 +387,7 @@ export default function DevTelemetryLabeler() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Map + kill timeline */}
           <div className="lg:col-span-7 space-y-3">
-            <Radar snapshot={snap} mapName={card.map} plantedSpike={spikeDown?.location} />
+            <Radar snapshot={snap} mapName={card.map} />
             <div className="flex items-center gap-2">
               <button onClick={() => setFrame(f => Math.max(0, f - 1))} className="p-2 rounded-lg bg-line/60 hover:bg-line" aria-label="Previous kill"><ChevronLeft className="w-4 h-4" /></button>
               <div className="flex-1 flex gap-1.5 overflow-x-auto">
@@ -526,6 +524,9 @@ export default function DevTelemetryLabeler() {
                       ) : <div className="text-amber-300">{o.error}</div>}
                     </div>
                   ))}
+                  {!llm.loading && (llm.failed || llm.opinions.some(o => !o.ok)) && (
+                    <button onClick={() => askLlms(card.candidate_id)} className="rounded-md border border-line px-3 py-1.5 text-secondary hover:bg-line/60">Ask again</button>
+                  )}
                 </div>
               )}
               {ctx && (

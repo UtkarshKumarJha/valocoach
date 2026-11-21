@@ -359,13 +359,18 @@ function hydrate(c) {
   const agentByPuuid = new Map((m.all_players || []).map(p => [p.puuid, p.character]));
   const subjectTeam = (m.all_players || []).find(p => p.puuid === c.puuid)?.team;
 
-  const kills = roundKills.map(k => ({
-    kind: 'kill',
-    timeMs: Number(k.kill_time_in_round || 0),
-    postPlant: plantMs != null && Number(k.kill_time_in_round || 0) >= plantMs,
-    assists: (k.assistants || []).map(a => agentByPuuid.get(a?.puuid)).filter(Boolean),
-    snapshot: anonymizeSnapshot(buildRadarSnapshot(k, m, c.riotId, c.puuid))
-  }));
+  // Once the spike is down it is part of every later moment's snapshot (kills, plant, defuse)
+  const plantLoc = r.plant_events?.[0]?.location || null;
+  const kills = roundKills.map(k => {
+    const postPlant = plantMs != null && Number(k.kill_time_in_round || 0) >= plantMs;
+    return {
+      kind: 'kill',
+      timeMs: Number(k.kill_time_in_round || 0),
+      postPlant,
+      assists: (k.assistants || []).map(a => agentByPuuid.get(a?.puuid)).filter(Boolean),
+      snapshot: { ...anonymizeSnapshot(buildRadarSnapshot(k, m, c.riotId, c.puuid)), spike: postPlant ? plantLoc : null }
+    };
+  });
   // Situation ids end in the kill's index (borderline/unflagged) or its floored ms (flagged): pin the exact kill
   const idxMatch = c.sid.match(/_(?:borderline|unflagged|unflagged_frag)_(\d+)$/);
   const msMatch = c.sid.match(/_(\d+)$/);
@@ -377,7 +382,6 @@ function hydrate(c) {
 
   // Plant / defuse moments: v4 records a full position snapshot for them too. About a third of pooled
   // matches (all owner matches) lack it, so the map and the spike are always drawn; players only when known.
-  const plantLoc = r.plant_events?.[0]?.location || null;
   const spikeEvents = [['plant', r.plant_events], ['defuse', r.defuse_events]].flatMap(([kind, evs]) => (evs || []).map(ev => ({
     kind,
     timeMs: Number(ev.round_time_in_ms || 0),

@@ -27,8 +27,52 @@ const TAGS = {
   UNSYNCED_LURK_DEATH: { name: 'Unsynced lurk death', kind: 'flaw', rule: 'Sentinel on attack died 30 m+ from every teammate, before the team made contact.' },
   SYNCED_LURK_KILL: { name: 'Synced lurk kill', kind: 'good', rule: 'Sentinel on attack got a kill 30 m+ from the team within 10 s of a team kill or plant.' },
   POST_PLANT_ISOLATION: { name: 'Post-plant far from team', kind: 'info', rule: 'After plant, kill or death more than 25 m from every teammate.' },
-  REPEAT_DEATH_SPOT: { name: 'Repeat death spot', kind: 'flaw', rule: '3+ deaths in the same ~8 m spot, same side, same match.' }
+  REPEAT_DEATH_SPOT: { name: 'Repeat death spot', kind: 'flaw', rule: '3+ deaths in the same ~8 m spot, same side, same match.' },
+  // Extended detectors (labeler only until labels show they are accurate)
+  THREW_ADVANTAGE: { name: 'Threw the man advantage', kind: 'flaw', rule: 'Died while the team was up by 2+ players (e.g. 5v3), and nobody traded within 5 s.' },
+  FED_OFF_TEAMMATE: { name: 'Fed off a teammate', kind: 'flaw', rule: 'Killed by the same enemy who killed a teammate up to 3 s earlier, within 15 m of where that teammate fell.' },
+  CHASED_AFTER_KILL: { name: 'Chased after a kill', kind: 'flaw', rule: 'Got a kill, then died within 6 s at least 8 m from where they made it.' },
+  STAYED_AFTER_KILL: { name: 'Stayed after a kill', kind: 'flaw', rule: 'Got a kill, then died within 6 s within 3 m of the same spot (did not reposition).' },
+  BUNCHED_DEATH: { name: 'Bunched with a teammate', kind: 'flaw', rule: 'A teammate died within 2 s and 5 m of this death (one spray or one piece of utility got both).' },
+  SWING_INTO_TWO: { name: 'Swung into two enemies', kind: 'flaw', rule: 'At the death, 2+ enemies within 25 m were looking within 10° of the player.' },
+  SWING_INTO_OP: { name: 'Swung into an Operator', kind: 'flaw', rule: 'Killed by an Operator from 20 m or more.' },
+  WRONG_RANGE: { name: 'Wrong range for the gun', kind: 'flaw', rule: 'Died at a range the bought gun loses: shotgun over 12 m (Shorty 8 m), SMG over 25 m, Operator under 6 m.' },
+  DIED_TO_ECO: { name: 'Died to an eco', kind: 'flaw', rule: 'Had a full buy (3900+) and was killed by an enemy whose buy was 2000 or less.' },
+  NO_ARMOR_WITH_CREDITS: { name: 'Skipped armor with money left', kind: 'flaw', rule: 'Bought a gun (2900+) but had no or light armor with 1000+ credits left, and died.' },
+  FAILED_SAVE: { name: 'Failed to save the gun', kind: 'flaw', rule: 'Died with a 3900+ buy after the round was already lost (too late to defuse, or too late to plant).' },
+  SAT_ON_SPIKE: { name: 'Sat on the spike', kind: 'flaw', rule: 'Attacker died within 5 m of the planted spike.' },
+  DIED_ON_DEFUSE: { name: 'Died on the defuse', kind: 'flaw', rule: 'Defender died within 3 m of the planted spike (likely tapped without clearing).' },
+  RETAKE_TRICKLE: { name: 'Retook alone', kind: 'flaw', rule: 'Defender died after the plant with no living teammate within 15 m.' },
+  ECO_HERO: { name: 'Eco hero', kind: 'good', rule: 'Got a kill on a buy of 2000 or less against an enemy with 3900+.' },
+  DEFUSE_DENIED_KILL: { name: 'Denied the defuse', kind: 'good', rule: 'Attacker killed a defender within 3 m of the planted spike.' },
+  RETAKE_TOGETHER_KILL: { name: 'Retake kill with a teammate', kind: 'good', rule: 'Defender got a kill after the plant with a teammate within 15 m.' },
+  EXIT_FRAG: { name: 'Exit frag', kind: 'info', rule: 'Kill after the enemy could no longer win the round (too late to defuse, or too late to plant).' }
 };
+// The two human questions asked on every round, next to the detector question
+const DECISIONS = [['good', 'Good idea'], ['neutral', 'Fine'], ['bad', 'Bad idea']];
+const MOTIVES = [
+  ['team', 'Team', 'Trading, making space, getting info for others'],
+  ['objective', 'Objective', 'Planting, defusing, playing the timer'],
+  ['self', 'Self', 'Stats, KD, staying alive, cleanup or exit kills'],
+  ['instinct', 'Instinct', 'A read, a hunch, pure reaction'],
+  ['emotion', 'Emotion', 'Ego, revenge, panic, tilt, gave up'],
+  ['forced', 'Forced', 'The clock or the numbers left no choice']
+];
+
+/** Facts about the judged moment, read off the card: who won the fight, alive counts before it, spike state. */
+function momentContext(card) {
+  const t = card?.timeline?.[card.focusIndex];
+  const players = t?.kind === 'kill' ? t.snapshot?.allPlayers : null;
+  if (!players) return null;
+  const me = players.find(p => p.isSubject);
+  const allies = players.filter(p => p.isAlly).length;
+  return {
+    outcome: me?.isKiller ? 'won' : me?.isVictim ? 'lost' : 'teammate',
+    numbers: `${allies}v${players.length - allies}`,
+    phase: t.postPlant ? 'post-plant' : 'pre-plant'
+  };
+}
+const OUTCOME_TEXT = { won: 'They got the kill', lost: 'They died', teammate: "A teammate's fight" };
 const NOTHING_WRONG = 'CLEAN_ENGAGEMENT';
 
 const REGIONS = ['ap', 'eu', 'na', 'kr', 'latam', 'br'];
@@ -163,6 +207,8 @@ export default function DevTelemetryLabeler() {
   const [picking, setPicking] = useState(false);
   const [note, setNote] = useState('');
   const [utilityBlocked, setUtilityBlocked] = useState(false);
+  const [decision, setDecision] = useState('');
+  const [motive, setMotive] = useState('');
   const [status, setStatus] = useState(null);
   const [sessionCount, setSessionCount] = useState(0);
   const [showSources, setShowSources] = useState(false);
@@ -179,6 +225,8 @@ export default function DevTelemetryLabeler() {
     setPicking(false);
     setNote('');
     setUtilityBlocked(false);
+    setDecision('');
+    setMotive('');
     try {
       const r = await api.get('/api/dev/next', { params: { rater, focus: focus || undefined } });
       if (r.status === 204 || !r.data) {
@@ -232,6 +280,9 @@ export default function DevTelemetryLabeler() {
         confidence: humanLabel === 'UNSURE' ? 1 : 3,
         why: note.trim(),
         utility_blocked: utilityBlocked || undefined,
+        decision: decision || undefined,
+        motive: motive || undefined,
+        ...momentContext(card),
         rater
       });
       setSessionCount(c => c + 1);
@@ -242,7 +293,7 @@ export default function DevTelemetryLabeler() {
     } finally {
       saving.current = false;
     }
-  }, [card, note, utilityBlocked, rater, loadNext, loadStatus]);
+  }, [card, note, utilityBlocked, decision, motive, rater, loadNext, loadStatus]);
 
   const flagged = card?.category === 'flagged';
   const answerRight = () => save(flagged ? card.detector_tag : NOTHING_WRONG, 'Y');
@@ -294,6 +345,7 @@ export default function DevTelemetryLabeler() {
 
   const snap = card?.timeline?.[frame]?.snapshot;
   const tagInfo = card?.detector_tag ? TAGS[card.detector_tag] : null;
+  const ctx = momentContext(card);
   const myTotal = status?.labels?.byRater?.[rater] || 0;
   const buckets = Object.keys(status?.pool?.readyByBucket || {}).sort();
 
@@ -420,6 +472,33 @@ export default function DevTelemetryLabeler() {
                 </div>
               </details>
 
+              {ctx && (
+                <div className="text-secondary text-fg/85 tabular-nums">
+                  {OUTCOME_TEXT[ctx.outcome]} · {ctx.numbers} alive before it · {ctx.phase}
+                </div>
+              )}
+              <fieldset className="space-y-1.5">
+                <legend className="text-secondary text-fg/85 mb-1.5">Was it a good idea, whatever the result? <span className="text-muted">(optional)</span></legend>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {DECISIONS.map(([v, label]) => (
+                    <button key={v} onClick={() => setDecision(d => (d === v ? '' : v))} aria-pressed={decision === v}
+                      className={`rounded-lg border px-2 py-2 text-secondary font-semibold ${decision === v ? 'is-on border-transparent' : 'border-line hover:bg-line/60'}`}>{label}</button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset className="space-y-1.5">
+                <legend className="text-secondary text-fg/85 mb-1.5">Why did they do it? <span className="text-muted">(optional)</span></legend>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                  {MOTIVES.map(([v, label, hint]) => (
+                    <button key={v} onClick={() => setMotive(m => (m === v ? '' : v))} aria-pressed={motive === v} title={hint}
+                      className={`rounded-lg border px-2 py-1.5 text-left ${motive === v ? 'is-on border-transparent' : 'border-line hover:bg-line/60'}`}>
+                      <span className="block text-secondary font-semibold">{label}</span>
+                      <span className="block text-min text-muted">{hint}</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
               {!picking ? (
                 <div className="grid grid-cols-3 gap-2">
                   <button onClick={answerRight} className="rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 py-3 font-semibold flex flex-col items-center gap-1">
@@ -437,12 +516,14 @@ export default function DevTelemetryLabeler() {
                   <div className="text-fg/85">What was it really? <span className="text-muted">(Esc to go back)</span></div>
                   <div className="flex flex-wrap gap-1.5">
                     <button onClick={() => pick(NOTHING_WRONG)} className="rounded-lg bg-line/60 hover:bg-line px-3 py-1.5">Nothing notable</button>
-                    {Object.entries(TAGS).filter(([t]) => t !== card.detector_tag).map(([t, info]) => (
-                      <button key={t} onClick={() => pick(t)} title={info.rule}
-                        className={`rounded-lg px-3 py-1.5 border ${info.kind === 'good' ? 'border-emerald-500/40 hover:bg-emerald-500/20' : 'border-amber-500/40 hover:bg-amber-500/20'}`}>
-                        {info.name}
-                      </button>
-                    ))}
+                    {[...Object.entries(TAGS)].filter(([t]) => t !== card.detector_tag)
+                      .sort(([, a], [, b]) => (a.kind === 'flaw' ? 0 : 1) - (b.kind === 'flaw' ? 0 : 1))
+                      .map(([t, info]) => (
+                        <button key={t} onClick={() => pick(t)} title={info.rule}
+                          className={`rounded-lg px-3 py-1.5 border ${info.kind === 'flaw' ? 'border-amber-500/40 hover:bg-amber-500/20' : 'border-emerald-500/40 hover:bg-emerald-500/20'}`}>
+                          {info.name}
+                        </button>
+                      ))}
                   </div>
                 </div>
               )}

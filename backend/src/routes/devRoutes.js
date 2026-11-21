@@ -3,6 +3,8 @@ const crypto = require('crypto');
 const router = express.Router();
 const devTelemetryService = require('../services/devTelemetryService');
 const labelPoolService = require('../services/labelPoolService');
+const llmJudgeService = require('../services/llmJudgeService');
+const labelCatalog = require('../config/labelCatalog.json');
 
 // Invite gate: when LABELER_INVITE_CODE is set, every labeler call must send it (X-Invite-Code header)
 router.use((req, res, next) => {
@@ -97,6 +99,20 @@ router.get('/next', (req, res) => {
     res.json(card);
   } catch (err) {
     fail(res, 'next', err);
+  }
+});
+
+// GET /api/dev/catalog - Every label the labeler offers (detector tags + hand-picked), one source for UI and LLMs
+router.get('/catalog', (req, res) => res.json(labelCatalog));
+
+// GET /api/dev/llm-opinions?candidate=ID - Second opinions from the configured LLMs for one round
+router.get('/llm-opinions', async (req, res) => {
+  try {
+    const card = labelPoolService.cardById(String(req.query.candidate || ''));
+    if (!card) return res.status(404).json({ error: 'Unknown round' });
+    res.json(await llmJudgeService.judgeCard(card));
+  } catch (err) {
+    fail(res, 'llm opinions', err);
   }
 });
 

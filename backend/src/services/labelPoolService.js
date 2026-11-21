@@ -191,7 +191,7 @@ function init() {
 }
 
 // Bump when extended detectors change, so matches already in the pool get the new candidates once
-const EXTENDED_INDEX_VERSION = 1;
+const EXTENDED_INDEX_VERSION = 2; // 2: man-advantage counts revives
 
 /** One-time pass: adds extended-detector candidates for matches indexed before those detectors existed. */
 function backfillExtended() {
@@ -489,6 +489,13 @@ function nextRound({ rater, focus }) {
 }
 
 /** Call after a verdict is saved so the same round is never served again. */
+/** Full card for one candidate id (for LLM opinions), or null. */
+function cardById(candidateId) {
+  init();
+  const c = candidateById.get(candidateId);
+  return c ? hydrate(c) : null;
+}
+
 function markLabeled(candidateId) {
   init();
   if (!candidateId || labeledIds.has(candidateId)) return;
@@ -551,4 +558,4 @@ function refreshLabels() {
   if (candidates) refreshLabelIndex();
 }
 
-module.exports = { init, addAccounts, refreshLabels, nextRound, markLabeled, addSeed, getStatus, ensureCrawler, _internals: { addMatch, pickNextAccount } };
+module.exports = { init, addAccounts, refreshLabels, nextRound, cardById, markLabeled, addSeed, getStatus, ensureCrawler, _internals: { addMatch, pickNextAccount } };

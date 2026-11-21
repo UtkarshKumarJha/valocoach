@@ -1,0 +1,1143 @@
+{
+ "DRY_PEEK": {
+  "name": "Dry peek",
+  "kind": "flaw",
+  "rule": "Died in the first 22 s with no teammate within 15 m and no utility used.",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "EARLY_DEATH_NO_ALLY": {
+  "name": "Early death, no teammate near",
+  "kind": "flaw",
+  "rule": "Died in the first 22 s with no teammate within 15 m (utility was used, or the data does not say).",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "EARLY_DEATH_NO_UTILITY": {
+  "name": "Early death, no utility",
+  "kind": "flaw",
+  "rule": "Died in the first 22 s with a teammate near, but no utility used.",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "BACKSTAB_DEATH": {
+  "name": "Killed from behind",
+  "kind": "flaw",
+  "rule": "Killer was more than 85° away from where the player was looking.",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "CROSSHAIR_FACING_DUEL": {
+  "name": "Facing the killer",
+  "kind": "good",
+  "rule": "Player was looking within 45° of the killer.",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "FED_OFF_TEAMMATE": {
+  "name": "Fed off a teammate",
+  "kind": "flaw",
+  "rule": "Killed by the same enemy who killed a teammate up to 3 s earlier, within 15 m of where that teammate fell.",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "BUNCHED_DEATH": {
+  "name": "Bunched with a teammate",
+  "kind": "flaw",
+  "rule": "A teammate died within 2 s and 5 m of this death (one spray or one piece of utility got both).",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "SWING_INTO_TWO": {
+  "name": "Swung into two enemies",
+  "kind": "flaw",
+  "rule": "At the death, 2+ enemies within 25 m were looking within 10° of the player.",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "SWING_INTO_OP": {
+  "name": "Swung into an Operator",
+  "kind": "flaw",
+  "rule": "Killed by an Operator from 20 m or more.",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "WRONG_RANGE": {
+  "name": "Wrong range for the gun",
+  "kind": "flaw",
+  "rule": "Died at a range the bought gun loses: shotgun over 12 m (Shorty 8 m), SMG over 25 m, Operator under 6 m.",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "STAYED_AFTER_KILL": {
+  "name": "Stayed after a kill",
+  "kind": "flaw",
+  "rule": "Got a kill, then died within 6 s within 3 m of the same spot (did not reposition).",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "CHASED_AFTER_KILL": {
+  "name": "Chased after a kill",
+  "kind": "flaw",
+  "rule": "Got a kill, then died within 6 s at least 8 m from where they made it.",
+  "theme": "Peeks and duels",
+  "detector": true
+ },
+ "UNSUPPORTED_ENTRY": {
+  "name": "Unsupported entry",
+  "kind": "flaw",
+  "rule": "Duelist on attack died in the first 25 s, no teammate within 15 m, not traded.",
+  "theme": "Entries and openings",
+  "detector": true
+ },
+ "SUPPORTED_ENTRY": {
+  "name": "Supported entry",
+  "kind": "good",
+  "rule": "Duelist on attack died early, but a teammate was within 15 m or traded.",
+  "theme": "Entries and openings",
+  "detector": true
+ },
+ "LETS_TEAMMATES_ENTER_FIRST": {
+  "name": "Let teammates enter first",
+  "kind": "flaw",
+  "rule": "At first contact on attack, not one of the 2 teammates nearest to it.",
+  "theme": "Entries and openings",
+  "detector": true
+ },
+ "TAKES_SPACE": {
+  "name": "Takes space",
+  "kind": "good",
+  "rule": "At first contact on attack, one of the 2 teammates nearest to it.",
+  "theme": "Entries and openings",
+  "detector": true
+ },
+ "OPENING_DUEL_LOSS": {
+  "name": "Lost opening duel",
+  "kind": "flaw",
+  "rule": "Duelist died in the first kill of the round.",
+  "theme": "Entries and openings",
+  "detector": true
+ },
+ "OPENING_DUEL_WIN": {
+  "name": "Won opening duel",
+  "kind": "good",
+  "rule": "Duelist got the first kill of the round.",
+  "theme": "Entries and openings",
+  "detector": true
+ },
+ "ISOLATED_PLAY": {
+  "name": "Isolated from team",
+  "kind": "flaw",
+  "rule": "Initiator/Controller on attack: kill or death more than 25 m from every teammate, before plant.",
+  "theme": "Spacing and positioning",
+  "detector": true
+ },
+ "STAYS_WITH_TEAM": {
+  "name": "Stays with team",
+  "kind": "good",
+  "rule": "Initiator/Controller on attack: kill or death within 15 m of a teammate.",
+  "theme": "Spacing and positioning",
+  "detector": true
+ },
+ "SOLO_HOLD_VS_STACK": {
+  "name": "Solo hold vs stack",
+  "kind": "flaw",
+  "rule": "Defense death with 3+ enemies within 20 m and no teammate within 25 m.",
+  "theme": "Spacing and positioning",
+  "detector": true
+ },
+ "ANCHORED_WITH_SUPPORT": {
+  "name": "Anchored with support",
+  "kind": "good",
+  "rule": "Defense death with 3+ enemies within 20 m, but a teammate within 25 m.",
+  "theme": "Spacing and positioning",
+  "detector": true
+ },
+ "REPEAT_DEATH_SPOT": {
+  "name": "Repeat death spot",
+  "kind": "flaw",
+  "rule": "3+ deaths in the same ~8 m spot, same side, same match.",
+  "theme": "Spacing and positioning",
+  "detector": true
+ },
+ "POST_PLANT_ISOLATION": {
+  "name": "Post-plant far from team",
+  "kind": "info",
+  "rule": "After plant, kill or death more than 25 m from every teammate.",
+  "theme": "Spacing and positioning",
+  "detector": true
+ },
+ "UNSYNCED_LURK_DEATH": {
+  "name": "Unsynced lurk death",
+  "kind": "flaw",
+  "rule": "Sentinel on attack died 30 m+ from every teammate, before the team made contact.",
+  "theme": "Spacing and positioning",
+  "detector": true
+ },
+ "SYNCED_LURK_KILL": {
+  "name": "Synced lurk kill",
+  "kind": "good",
+  "rule": "Sentinel on attack got a kill 30 m+ from the team within 10 s of a team kill or plant.",
+  "theme": "Spacing and positioning",
+  "detector": true
+ },
+ "DOESNT_TRADE": {
+  "name": "Didn't trade",
+  "kind": "flaw",
+  "rule": "Teammate died within 15 m, killer within 25 m and in view, but no trade within 5 s.",
+  "theme": "Numbers and round state",
+  "detector": true
+ },
+ "TRADES_WELL": {
+  "name": "Traded teammate",
+  "kind": "good",
+  "rule": "Teammate died within 15 m, killer within 25 m and in view, and was killed back within 5 s.",
+  "theme": "Numbers and round state",
+  "detector": true
+ },
+ "THREW_ADVANTAGE": {
+  "name": "Threw the man advantage",
+  "kind": "flaw",
+  "rule": "Died while the team was up by 2+ players (e.g. 5v3), and nobody traded within 5 s.",
+  "theme": "Numbers and round state",
+  "detector": true
+ },
+ "DIED_TO_ECO": {
+  "name": "Died to an eco",
+  "kind": "flaw",
+  "rule": "Had a full buy (3900+) and was killed by an enemy whose buy was 2000 or less.",
+  "theme": "Economy",
+  "detector": true
+ },
+ "NO_ARMOR_WITH_CREDITS": {
+  "name": "Skipped armor with money left",
+  "kind": "flaw",
+  "rule": "Bought a gun (2900+) but had no or light armor with 1000+ credits left, and died.",
+  "theme": "Economy",
+  "detector": true
+ },
+ "FAILED_SAVE": {
+  "name": "Failed to save the gun",
+  "kind": "flaw",
+  "rule": "Died with a 3900+ buy after the round was already lost (too late to defuse, or too late to plant).",
+  "theme": "Economy",
+  "detector": true
+ },
+ "ECO_HERO": {
+  "name": "Eco hero",
+  "kind": "good",
+  "rule": "Got a kill on a buy of 2000 or less against an enemy with 3900+.",
+  "theme": "Economy",
+  "detector": true
+ },
+ "SAT_ON_SPIKE": {
+  "name": "Sat on the spike",
+  "kind": "flaw",
+  "rule": "Attacker died within 5 m of the planted spike.",
+  "theme": "Spike and post-plant",
+  "detector": true
+ },
+ "DIED_ON_DEFUSE": {
+  "name": "Died on the defuse",
+  "kind": "flaw",
+  "rule": "Defender died within 3 m of the planted spike (likely tapped without clearing).",
+  "theme": "Spike and post-plant",
+  "detector": true
+ },
+ "RETAKE_TRICKLE": {
+  "name": "Retook alone",
+  "kind": "flaw",
+  "rule": "Defender died after the plant with no living teammate within 15 m.",
+  "theme": "Spike and post-plant",
+  "detector": true
+ },
+ "DEFUSE_DENIED_KILL": {
+  "name": "Denied the defuse",
+  "kind": "good",
+  "rule": "Attacker killed a defender within 3 m of the planted spike.",
+  "theme": "Spike and post-plant",
+  "detector": true
+ },
+ "RETAKE_TOGETHER_KILL": {
+  "name": "Retake kill with a teammate",
+  "kind": "good",
+  "rule": "Defender got a kill after the plant with a teammate within 15 m.",
+  "theme": "Spike and post-plant",
+  "detector": true
+ },
+ "EXIT_FRAG": {
+  "name": "Exit frag",
+  "kind": "info",
+  "rule": "Kill after the enemy could no longer win the round (too late to defuse, or too late to plant).",
+  "theme": "Selfish / stat play",
+  "detector": true
+ },
+ "GOT_AWAY_WITH_IT": {
+  "name": "Got away with it",
+  "kind": "flaw",
+  "rule": "A fight the situation said to avoid (dry, two enemies watching, no trader) that they won anyway.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "AIM_CARRIED_PEEK": {
+  "name": "Aim carried peek",
+  "kind": "info",
+  "rule": "A disadvantaged peek (enemy pre-aimed, no info) won on raw aim.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "GIFT_KILL": {
+  "name": "Gift kill",
+  "kind": "info",
+  "rule": "The kill came from the enemy's mistake: looking away, busy with someone else.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "RIGHT_PLAY_LOST": {
+  "name": "Right play lost",
+  "kind": "good",
+  "rule": "A sound setup (trader near, util used, off-angle) and the duel was lost anyway. Don't punish it.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "FAIR_DUEL_LOST": {
+  "name": "Fair duel lost",
+  "kind": "info",
+  "rule": "Even 1v1, both facing each other, similar guns, lost on aim. An aim note, not a positioning note.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "CLOSE_DUEL_LOST": {
+  "name": "Close duel lost",
+  "kind": "info",
+  "rule": "Died after doing 100+ damage to the killer.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "WHIFFED": {
+  "name": "Whiffed",
+  "kind": "flaw",
+  "rule": "Had the first look (killer not facing them) and still lost.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "VALUE_DEATH": {
+  "name": "Value death",
+  "kind": "good",
+  "rule": "The death bought something: it was traded within 3 s or the team took the site.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "EMPTY_DEATH": {
+  "name": "Empty death",
+  "kind": "flaw",
+  "rule": "Died for nothing: no damage, no trade, no space.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "LEFT_ALONE": {
+  "name": "Left alone",
+  "kind": "info",
+  "rule": "Team rotated away or stacked elsewhere; not their choice.",
+  "theme": "Decision vs outcome",
+  "detector": false
+ },
+ "CLEANUP_KILL": {
+  "name": "Cleanup kill",
+  "kind": "info",
+  "rule": "A kill on an enemy a teammate had already damaged. Weighs less.",
+  "theme": "Selfish / stat play",
+  "detector": false
+ },
+ "KILL_CHASE_LOST_ROUND": {
+  "name": "Kill chase lost round",
+  "kind": "flaw",
+  "rule": "Hunted kills in an unwinnable round instead of saving.",
+  "theme": "Selfish / stat play",
+  "detector": false
+ },
+ "CORRECT_SAVE": {
+  "name": "Correct save",
+  "kind": "good",
+  "rule": "Lived through a lost round with a rifle or Op.",
+  "theme": "Selfish / stat play",
+  "detector": false
+ },
+ "BAITED_TEAMMATE": {
+  "name": "Baited teammate",
+  "kind": "info",
+  "rule": "Let a teammate swing first, then took the cleanup.",
+  "theme": "Selfish / stat play",
+  "detector": false
+ },
+ "BAITED_BY_TEAMMATE": {
+  "name": "Baited by teammate",
+  "kind": "info",
+  "rule": "A teammate was in range and aimed at the angle but didn't swing with them.",
+  "theme": "Selfish / stat play",
+  "detector": false
+ },
+ "KILLS_OVER_OBJECTIVE": {
+  "name": "Kills over objective",
+  "kind": "flaw",
+  "rule": "Under 20 s, no plant, off site hunting; or ignored an open defuse.",
+  "theme": "Selfish / stat play",
+  "detector": false
+ },
+ "STAT_LURK": {
+  "name": "Stat lurk",
+  "kind": "info",
+  "rule": "A lurk kill after the team was already dead or done; no pressure created.",
+  "theme": "Selfish / stat play",
+  "detector": false
+ },
+ "LAST_ALIVE_HIDE": {
+  "name": "Last alive hide",
+  "kind": "info",
+  "rule": "Last alive, played to survive instead of retaking. Sub-tag: correct save, or KD protect.",
+  "theme": "Selfish / stat play",
+  "detector": false
+ },
+ "ECO_FARM": {
+  "name": "Eco farm",
+  "kind": "info",
+  "rule": "A kill on a no-armor / pistol enemy while on a full buy. Weighs less.",
+  "theme": "Selfish / stat play",
+  "detector": false
+ },
+ "PLAY_FOR_PICKS": {
+  "name": "Play for picks",
+  "kind": "info",
+  "rule": "Spread out on purpose to take isolated 1v1s instead of hitting together.",
+  "theme": "Selfish / stat play",
+  "detector": false
+ },
+ "EGO_PEEK": {
+  "name": "Ego peek",
+  "kind": "flaw",
+  "rule": "Dry-peeked a known strong angle (Op, stack) to prove a point.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "REVENGE_REPEEK": {
+  "name": "Revenge repeek",
+  "kind": "flaw",
+  "rule": "Re-peeked the same enemy or spot that just killed or hurt them.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "INSTANT_REPEEK": {
+  "name": "Instant repeek",
+  "kind": "flaw",
+  "rule": "Came straight back out of the same spot after trading shots.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "LOW_HP_REPEEK": {
+  "name": "Low hp repeek",
+  "kind": "flaw",
+  "rule": "Fought again while hurt instead of falling back.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "PANIC_SWING": {
+  "name": "Panic swing",
+  "kind": "flaw",
+  "rule": "Swung out under util or push pressure with no plan.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "FROZE": {
+  "name": "Froze",
+  "kind": "flaw",
+  "rule": "Neither held nor left a contested spot.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "GAVE_UP": {
+  "name": "Gave up",
+  "kind": "flaw",
+  "rule": "Stopped playing properly once the round looked lost.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "TILT_CHAIN": {
+  "name": "Tilt chain",
+  "kind": "info",
+  "rule": "First death of the round 3+ rounds in a row.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "FRUSTRATION_SOLO": {
+  "name": "Frustration solo",
+  "kind": "flaw",
+  "rule": "Left the group alone during a team loss streak.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "AUTOPILOT": {
+  "name": "Autopilot",
+  "kind": "flaw",
+  "rule": "The same spot (±3 m) at the same clock across 4+ rounds, and the enemy pre-aimed it. Wider than \"repeat death spot\", which needs 3 deaths in one match.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "BURNED_OFF_ANGLE": {
+  "name": "Burned off angle",
+  "kind": "flaw",
+  "rule": "Died on an off-angle the enemy had already seen in an earlier round.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "HERO_PEEK": {
+  "name": "Hero peek",
+  "kind": "flaw",
+  "rule": "Defender died early, outside the site, taking an aggressive duel and giving away numbers.",
+  "theme": "Ego, tilt, emotion",
+  "detector": false
+ },
+ "READ_PAID_OFF": {
+  "name": "Read paid off",
+  "kind": "good",
+  "rule": "Pre-rotated or pre-aimed on a read, and it was right.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "READ_WRONG": {
+  "name": "Read wrong",
+  "kind": "info",
+  "rule": "Committed to a read that was wrong. Judge the logic, not the result.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "FLANK_KILL": {
+  "name": "Flank kill",
+  "kind": "good",
+  "rule": "Kill from >120° behind the victim's view.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "HUNCH_FLANK": {
+  "name": "Hunch flank",
+  "kind": "info",
+  "rule": "A flank on instinct with no info that landed behind enemy lines.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "NO_INFO_PUSH_WON": {
+  "name": "No info push won",
+  "kind": "info",
+  "rule": "Early aggression with no util or info that worked. Pair it with \"got away with it\" or \"read paid off\".",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "NO_INFO_PUSH_LOST": {
+  "name": "No info push lost",
+  "kind": "flaw",
+  "rule": "The same push, punished.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "TIMING_OUTPLAY": {
+  "name": "Timing outplay",
+  "kind": "good",
+  "rule": "Swung while the enemy was busy: facing a teammate, using util, defusing.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "OFF_ANGLE_KILL": {
+  "name": "Off angle kill",
+  "kind": "good",
+  "rule": "A kill from an unusual spot the victim wasn't checking.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "PREFIRE_KILL": {
+  "name": "Prefire kill",
+  "kind": "good",
+  "rule": "Shots were already on the spot as the angle opened.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "SHOULDER_BAIT_KILL": {
+  "name": "Shoulder bait kill",
+  "kind": "good",
+  "rule": "Baited an Op shot with a shoulder peek, then swung on the reload.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "REACTION_KILL": {
+  "name": "Reaction kill",
+  "kind": "info",
+  "rule": "The enemy swung on them; they were holding and reacted faster.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "CLUTCH_RESULT": {
+  "name": "Clutch result",
+  "kind": "info",
+  "rule": "Last alive vs X, won or lost.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "CLUTCH_ONE_AT_A_TIME": {
+  "name": "Clutch one at a time",
+  "kind": "good",
+  "rule": "In a 1vX, each kill was against one enemy only.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "CLUTCH_PEEKED_TWO": {
+  "name": "Clutch peeked two",
+  "kind": "flaw",
+  "rule": "In a 1vX, died with two or more enemies looking at them.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "CLUTCH_PLAYED_TIME": {
+  "name": "Clutch played time",
+  "kind": "good",
+  "rule": "Used the spike or round clock to make enemies come to them.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "CLUTCH_RUSHED": {
+  "name": "Clutch rushed",
+  "kind": "flaw",
+  "rule": "Forced a duel in a 1vX with time still in their favour.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "MULTI_KILL": {
+  "name": "Multi kill",
+  "kind": "good",
+  "rule": "3k / 4k / ace.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "NINJA_DEFUSE": {
+  "name": "Ninja defuse",
+  "kind": "good",
+  "rule": "Defused with every living attacker more than 20 m away.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "FAKE_DEFUSE_KILL": {
+  "name": "Fake defuse kill",
+  "kind": "good",
+  "rule": "Tapped the spike to draw an attacker out, then killed them.",
+  "theme": "Hero, instinct, clutch",
+  "detector": false
+ },
+ "CROSSFIRE_KILL": {
+  "name": "Crossfire kill",
+  "kind": "good",
+  "rule": "Got the kill while a teammate covered the victim from a >45° different angle.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "DOUBLE_SWING": {
+  "name": "Double swing",
+  "kind": "good",
+  "rule": "They and a teammate both got kills in the same fight within 1.5 s.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "DOUBLED_ANGLE": {
+  "name": "Doubled angle",
+  "kind": "flaw",
+  "rule": "At their death the nearest teammate watched the same direction, and the killer came from the open side.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "SHOTGUN_CORNER_DEATH": {
+  "name": "Shotgun corner death",
+  "kind": "flaw",
+  "rule": "Cleared a tight corner into a shotgun with no util or trade.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "HUGGED_CORNER": {
+  "name": "Hugged corner",
+  "kind": "flaw",
+  "rule": "Held right on the cover edge, so the swinging enemy crossed the screen too fast to hit.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "COMMON_ANGLE_PREAIMED": {
+  "name": "Common angle preaimed",
+  "kind": "flaw",
+  "rule": "Held the default spot and got one-tapped on arrival.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "LONG_RANGE_DUEL": {
+  "name": "Long range duel",
+  "kind": "info",
+  "rule": "Duel at more than 35 m.",
+  "theme": "Peeks and duels",
+  "detector": false
+ },
+ "LOST_WITH_BETTER_GUN": {
+  "name": "Lost with better gun",
+  "kind": "flaw",
+  "rule": "Their loadout was worth 1500+ more than the killer's.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "OP_LOST_FIRST_FIGHT": {
+  "name": "Op lost first fight",
+  "kind": "flaw",
+  "rule": "Lost the Op in their first fight of the round.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "OP_PICK": {
+  "name": "Op pick",
+  "kind": "good",
+  "rule": "Operator kill.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "ONE_TAP": {
+  "name": "One tap",
+  "kind": "good",
+  "rule": "One headshot, no other hits on that victim.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "BODY_SHOT_LOSS": {
+  "name": "Body shot loss",
+  "kind": "flaw",
+  "rule": "Lost the duel with 0 headshots and 2+ body shots on the killer.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "LEG_HEAVY_ROUND": {
+  "name": "Leg heavy round",
+  "kind": "flaw",
+  "rule": "More than 30% of their hits that round landed on legs.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "SHERIFF_PLAY": {
+  "name": "Sheriff play",
+  "kind": "good",
+  "rule": "Sheriff, Guardian or Marshal kill with headshots.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "ABILITY_KILL": {
+  "name": "Ability kill",
+  "kind": "good",
+  "rule": "Kill with an ability or ult.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "DIED_TO_UTILITY": {
+  "name": "Died to utility",
+  "kind": "flaw",
+  "rule": "Stood in a molly or nade, or failed to leave it.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "KNIFED": {
+  "name": "Knifed",
+  "kind": "flaw",
+  "rule": "Killed by a melee hit.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "PICKED_UP_GUN_KILL": {
+  "name": "Picked up gun kill",
+  "kind": "info",
+  "rule": "Kill with a gun they didn't buy.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "WALLBANG": {
+  "name": "Wallbang",
+  "kind": "info",
+  "rule": "Kill or death through a wall.",
+  "theme": "Weapon and aim",
+  "detector": false
+ },
+ "DIED_NO_UTIL_CAST": {
+  "name": "Died no util cast",
+  "kind": "flaw",
+  "rule": "Died at any point in the round having cast nothing. The existing tag only covers the first 22 s.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "DIED_WITH_UTIL_LEFT": {
+  "name": "Died with util left",
+  "kind": "flaw",
+  "rule": "Died with charges still in hand.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "DIED_WITH_ULT": {
+  "name": "Died with ult",
+  "kind": "flaw",
+  "rule": "Died with their ult likely ready.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "UTIL_ASSISTED_KILL": {
+  "name": "Util assisted kill",
+  "kind": "good",
+  "rule": "Their kill had an assist from a teammate who did 0 damage (a flash, stun or suppress).",
+  "theme": "Utility",
+  "detector": false
+ },
+ "SET_UP_TEAMMATE": {
+  "name": "Set up teammate",
+  "kind": "good",
+  "rule": "They were the 0-damage assist on a teammate's kill.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "FLASH_PEEK_WIN": {
+  "name": "Flash peek win",
+  "kind": "good",
+  "rule": "An entry kill by a flash agent who cast flashes that round.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "POSSIBLY_BLINDED": {
+  "name": "Possibly blinded",
+  "kind": "info",
+  "rule": "Died near an enemy flash agent who had cast flashes.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "UTIL_DUMP_NO_IMPACT": {
+  "name": "Util dump no impact",
+  "kind": "flaw",
+  "rule": "3+ casts in a round with no damage and no assists.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "UTIL_DUMPED_EARLY": {
+  "name": "Util dumped early",
+  "kind": "flaw",
+  "rule": "All util gone early, then died late with nothing.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "PEEKED_LATE_OFF_UTIL": {
+  "name": "Peeked late off util",
+  "kind": "flaw",
+  "rule": "Peeked after their util had already worn off.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "EARLY_CONTROLLER_DEATH": {
+  "name": "Early controller death",
+  "kind": "flaw",
+  "rule": "Controller died before smoking the execute.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "RECON_INFO_KILL": {
+  "name": "Recon info kill",
+  "kind": "good",
+  "rule": "A kill in a round where a teammate's recon was cast.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "ONE_WAY_DEATH": {
+  "name": "One way death",
+  "kind": "flaw",
+  "rule": "Killed through a one-way smoke.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "TEAMFLASHED": {
+  "name": "Teamflashed",
+  "kind": "info",
+  "rule": "Died blinded by their own team's flash.",
+  "theme": "Utility",
+  "detector": false
+ },
+ "FORCE_BUY_KILL": {
+  "name": "Force buy kill",
+  "kind": "good",
+  "rule": "A kill on a team force-buy against a full buy.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "BROKE_THE_SAVE": {
+  "name": "Broke the save",
+  "kind": "flaw",
+  "rule": "Bought big while most of the team saved.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "DIDNT_BUY_WITH_TEAM": {
+  "name": "Didnt buy with team",
+  "kind": "flaw",
+  "rule": "Ecoed while the team full-bought, with 3900+ in the bank.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "FOUGHT_ON_SAVE": {
+  "name": "Fought on save",
+  "kind": "flaw",
+  "rule": "Took a fight with no upside on a save round.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "BONUS_ROUND_GREED": {
+  "name": "Bonus round greed",
+  "kind": "flaw",
+  "rule": "Died dry on the bonus round after winning the pistol round.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "GUN_FED_TO_ENEMY": {
+  "name": "Gun fed to enemy",
+  "kind": "flaw",
+  "rule": "An enemy later killed with the gun they dropped.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "GUN_PICKUP_DEATH": {
+  "name": "Gun pickup death",
+  "kind": "flaw",
+  "rule": "Died going for a dropped gun in contested space.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "ROUND_TYPE": {
+  "name": "Round type",
+  "kind": "info",
+  "rule": "Pistol / bonus / eco / force / full buy, as a context tag.",
+  "theme": "Economy",
+  "detector": false
+ },
+ "DIED_RIGHT_AFTER_PLANT": {
+  "name": "Died right after plant",
+  "kind": "info",
+  "rule": "Died within 10 s of their own plant.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "UNSAFE_PLANT_DEATH": {
+  "name": "Unsafe plant death",
+  "kind": "flaw",
+  "rule": "Planted in the open with no cover and died on or right after the plant.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "POST_PLANT_CROSSFIRE_KILL": {
+  "name": "Post plant crossfire kill",
+  "kind": "good",
+  "rule": "A post-plant kill while two attackers watched the spike from >60° apart.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "POST_PLANT_OVERPEEK": {
+  "name": "Post plant overpeek",
+  "kind": "flaw",
+  "rule": "Went hunting after the plant instead of playing time.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "LET_DEFUSE_HAPPEN": {
+  "name": "Let defuse happen",
+  "kind": "flaw",
+  "rule": "Attacker alive and more than 20 m away when the defuse finished.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "STICK_COVER_KILL": {
+  "name": "Stick cover kill",
+  "kind": "good",
+  "rule": "Killed someone challenging a teammate's defuse.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "UTIL_DENIED_DEFUSE": {
+  "name": "Util denied defuse",
+  "kind": "good",
+  "rule": "An ability killed or forced off the defuser.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "HOPELESS_RETAKE_DEATH": {
+  "name": "Hopeless retake death",
+  "kind": "flaw",
+  "rule": "Died retaking after a defuse was already impossible (should have saved).",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "LATE_NO_PLANT_DEATH": {
+  "name": "Late no plant death",
+  "kind": "info",
+  "rule": "Attacker died after ~85 s with the spike not planted.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "SLOW_ROUND_WASTE": {
+  "name": "Slow round waste",
+  "kind": "flaw",
+  "rule": "A mid-round fight or hesitation that left too little time to plant.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "SPIKE_CARRIER_ENTRY": {
+  "name": "Spike carrier entry",
+  "kind": "flaw",
+  "rule": "The spike carrier took first contact.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "FELL_FOR_FAKE": {
+  "name": "Fell for fake",
+  "kind": "flaw",
+  "rule": "A post-plant attacker left cover on the defuse sound and died.",
+  "theme": "Spike and post-plant",
+  "detector": false
+ },
+ "FORCED_WHILE_DOWN": {
+  "name": "Forced while down",
+  "kind": "info",
+  "rule": "A fight forced while down in numbers. Low blame.",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "FIRST_DEATH_UNTRADED": {
+  "name": "First death untraded",
+  "kind": "flaw",
+  "rule": "Their team's first death, and nobody traded it.",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "GOT_TRADED": {
+  "name": "Got traded",
+  "kind": "good",
+  "rule": "Their killer was killed within 3 s.",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "TRADE_TOO_LATE": {
+  "name": "Trade too late",
+  "kind": "info",
+  "rule": "They killed a teammate's killer 3 to 6 s later (outside the window).",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "ENTRY_UNFOLLOWED": {
+  "name": "Entry unfollowed",
+  "kind": "info",
+  "rule": "They entered and nobody followed within the trade window. Not their fault.",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "INFO_DEATH_ROUND_WON": {
+  "name": "Info death round won",
+  "kind": "info",
+  "rule": "First death, but the team won the round.",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "DESPERATION_PEEK": {
+  "name": "Desperation peek",
+  "kind": "info",
+  "rule": "A peek forced by the clock (attack under 15 s with no plant, or stopping a defuse).",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "LAST_ALIVE_HUNT_DEATH": {
+  "name": "Last alive hunt death",
+  "kind": "flaw",
+  "rule": "Last alive post-plant attacker died 15 m+ from the spike, hunting.",
+  "theme": "Numbers and round state",
+  "detector": false
+ },
+ "CAUGHT_ROTATING": {
+  "name": "Caught rotating",
+  "kind": "flaw",
+  "rule": "Died alone in a connector during the rotation window.",
+  "theme": "Map control and rotations",
+  "detector": false
+ },
+ "LATE_ROTATE_DEATH": {
+  "name": "Late rotate death",
+  "kind": "flaw",
+  "rule": "Rotated late and ran into attackers already set on site.",
+  "theme": "Map control and rotations",
+  "detector": false
+ },
+ "OVER_ROTATE": {
+  "name": "Over rotate",
+  "kind": "info",
+  "rule": "Left the site on a fake, and the real hit came where they left.",
+  "theme": "Map control and rotations",
+  "detector": false
+ },
+ "TRANSITION_KILL": {
+  "name": "Transition kill",
+  "kind": "good",
+  "rule": "Caught an enemy crossing open ground or rotating.",
+  "theme": "Map control and rotations",
+  "detector": false
+ },
+ "EARLY_AGGRO_DEATH": {
+  "name": "Early aggro death",
+  "kind": "flaw",
+  "rule": "Attacker died in the first 20 s on the attackers’ half of the map, to a defender pushing up.",
+  "theme": "Map control and rotations",
+  "detector": false
+ },
+ "EARLY_AGGRO_KILL": {
+  "name": "Early aggro kill",
+  "kind": "good",
+  "rule": "Defender got a kill in the first 20 s by pushing up onto the attackers’ half.",
+  "theme": "Map control and rotations",
+  "detector": false
+ },
+ "MID_CONTROL_FIGHT": {
+  "name": "Mid control fight",
+  "kind": "info",
+  "rule": "A fight for mid early in the round.",
+  "theme": "Map control and rotations",
+  "detector": false
+ },
+ "HOLDING_TOO_DEEP": {
+  "name": "Holding too deep",
+  "kind": "info",
+  "rule": "Defender died far behind the site after the plant.",
+  "theme": "Map control and rotations",
+  "detector": false
+ },
+ "ROLE_ABANDON": {
+  "name": "Role abandon",
+  "kind": "flaw",
+  "rule": "Off role: sentinel pushing early, duelist at the back, controller dying before smoking.",
+  "theme": "Map control and rotations",
+  "detector": false
+ },
+ "CROSSFIRE_BROKEN": {
+  "name": "Crossfire broken",
+  "kind": "flaw",
+  "rule": "Left their crossfire partner.",
+  "theme": "Map control and rotations",
+  "detector": false
+ },
+ "UTIL_NO_FOLLOW": {
+  "name": "Util no follow",
+  "kind": "flaw",
+  "rule": "Util thrown and nobody used it.",
+  "theme": "Map control and rotations",
+  "detector": false
+ },
+ "AFK_SPAWN": {
+  "name": "Afk spawn",
+  "kind": "info",
+  "rule": "Flagged as stayed in spawn or AFK.",
+  "theme": "Map control and rotations",
+  "detector": false
+ }
+}

@@ -24,6 +24,18 @@ describe('extended detectors', () => {
     expect(run([...two, K(22000, 'b4', 'Blue', 'r2', 'Red', { x: 0, y: 0 })])).not.toContain('THREW_ADVANTAGE');
   });
 
+  test('THREW_ADVANTAGE counts who is really alive, so a revived enemy (Clove ult) is not "dead"', () => {
+    // By deaths it looks 3v1; the snapshot at the kill shows 2 enemies (one came back) -> only up by one
+    const deaths = [K(1000, 'r1', 'Red', 'b4', 'Blue', { x: 0, y: 0 }), K(2000, 'r1', 'Red', 'b5', 'Blue', { x: 0, y: 0 }),
+      K(3000, 'b2', 'Blue', 'r2', 'Red', { x: 0, y: 0 }), K(4000, 'b2', 'Blue', 'r3', 'Red', { x: 0, y: 0 }), K(5000, 'b2', 'Blue', 'r1', 'Red', { x: 0, y: 0 }),
+      K(5500, 'b3', 'Blue', 'r4', 'Red', { x: 0, y: 0 })];
+    const snap = [P('b2', 'Blue', 0, 0), P('b3', 'Blue', 0, 0), P('r1', 'Red', 0, 0), P('r5', 'Red', 0, 0), { ...P('me', 'Blue', 0, 0), isVictim: true }];
+    const death = K(9000, 'r1', 'Red', 'me', 'Blue', { x: 0, y: 0 }, snap);
+    expect(run([...deaths, death])).not.toContain('THREW_ADVANTAGE');
+    const snap3v1 = snap.filter(p => p.player_puuid !== 'r5');
+    expect(run([...deaths, K(9000, 'r1', 'Red', 'me', 'Blue', { x: 0, y: 0 }, snap3v1)])).toContain('THREW_ADVANTAGE');
+  });
+
   test('FED_OFF_TEAMMATE: same killer, teammate died 2 s earlier and 5 m away; quiet after 4 s', () => {
     const mate = K(10000, 'r1', 'Red', 'b2', 'Blue', { x: 0, y: 0 });
     expect(run([mate, K(12000, 'r1', 'Red', 'me', 'Blue', { x: 500, y: 0 })])).toContain('FED_OFF_TEAMMATE');
@@ -121,6 +133,13 @@ describe('extended detectors', () => {
     for (const t of ['FED_OFF_TEAMMATE', 'BUNCHED_DEATH', 'DIED_ON_DEFUSE', 'SAT_ON_SPIKE', 'STAYED_AFTER_KILL', 'CHASED_AFTER_KILL']) expect(tags).not.toContain(t);
   });
 
+  test('a spike explosion (recorded as killing yourself) is never a kill', () => {
+    const plantEvents = [{ round_time_in_ms: 40000, location: { x: 0, y: 0 } }];
+    const boom = K(85000, 'me', 'Blue', 'me', 'Blue', { x: 1600, y: 0 }, [], null);
+    const tags = run([boom], { plantEvents, playerStats: [eco('me', 800)] });
+    for (const t of ['EXIT_FRAG', 'ECO_HERO', 'DEFUSE_DENIED_KILL']) expect(tags).not.toContain(t);
+  });
+
   test('unknown side or team detects nothing', () => {
     const ks = [K(20000, 'r1', 'Red', 'me', 'Blue', { x: 0, y: 0 })];
     expect(run(ks, { side: 'unknown' })).toEqual([]);
@@ -141,6 +160,15 @@ describe('labeler wiring', () => {
       expect(s.id).toMatch(new RegExp(`_${s.detector_tag}_\\d+$`));
       expect(s.snapshot).not.toBeNull();
     }
+  });
+
+  test('radar keeps ally colours on frames after the judged player died', () => {
+    const { buildRadarSnapshot } = require('../src/services/devTelemetryService');
+    const blue = fixture.all_players.find(p => p.team === 'Blue');
+    const later = fixture.kill_events.find(k => k.victim_puuid !== blue.puuid && k.killer_puuid !== blue.puuid && k.victim_team === 'Red');
+    const fakeDead = { ...later, player_locations_on_kill: later.player_locations_on_kill.filter(p => p.player_puuid !== blue.puuid) };
+    const snap = buildRadarSnapshot(fakeDead, fixture, `${blue.name}#${blue.tag}`, blue.puuid);
+    expect(snap.allPlayers.every(p => p.isAlly === (p.team === 'Blue'))).toBe(true);
   });
 
   test('verdicts reject unknown decision / motive / numbers before anything is written', async () => {

@@ -121,8 +121,9 @@ function detectExtendedSituations({
       const nearestMateM = mateDists.length ? Math.min(...mateDists) : null;
       const traded = kills.slice(i + 1).some(n => timeOf(n) - t <= T.TRADE_MS && n.victim_puuid === k.killer_puuid && n.killer_team === team);
 
-      const mine = aliveBefore(i, team);
-      const theirs = aliveBefore(i, k.killer_team);
+      // Count who is really there (snapshot + the subject): death counts miss Clove/Sage revives
+      const mine = enemies.length || mates.length ? mates.length + 1 : aliveBefore(i, team);
+      const theirs = enemies.length || mates.length ? enemies.length : aliveBefore(i, k.killer_team);
       if (mine - theirs >= T.ADVANTAGE && !traded) push('THREW_ADVANTAGE', k, { alive: `${mine}v${theirs}`, traded: false });
 
       const fed = kills.slice(0, i).reverse().find(p => t - timeOf(p) <= T.FEED_MS && p.killer_puuid === k.killer_puuid &&
@@ -185,7 +186,8 @@ function detectExtendedSituations({
     }
 
     // ---------- the subject got the kill ----------
-    if (isMe(k.killer_puuid, k.killer_display_name)) {
+    // (spike explosions and falls are recorded as the victim killing themselves: not a kill)
+    if (isMe(k.killer_puuid, k.killer_display_name) && k.killer_puuid !== k.victim_puuid) {
       const myLoadout = loadout(playerPuuid);
       const victimLoadout = loadout(k.victim_puuid);
       if (myLoadout != null && myLoadout <= T.ECO_BUY && victimLoadout >= T.FULL_BUY) push('ECO_HERO', k, { yourLoadout: myLoadout, victimLoadout });

@@ -161,8 +161,9 @@ function buildRadarSnapshot(killEvent, matchData, subjectRiotId, subjectPuuid) {
   const all10 = [...survivors, victim];
 
   // Determine subject team
+  // Subject's team comes from the roster, so frames after the subject died keep the same ally colours
   const subjectObj = all10.find(p => p.isSubject);
-  const subjectTeam = subjectObj ? subjectObj.team : (killEvent.victim_team === 'Red' ? 'Red' : 'Blue');
+  const subjectTeam = teamMap[subjectPuuid] || teamMap[riotIdLower] || subjectObj?.team || killEvent.victim_team;
 
   // Tag ally status
   all10.forEach(p => {
@@ -503,7 +504,8 @@ async function appendVerdict(verdict) {
     motive,   // human: why they did it
     outcome,  // auto from the card: did the subject win the fight
     numbers,  // auto: alive count before the kill, e.g. "4v3"
-    phase     // auto: pre-plant / post-plant
+    phase,    // auto: pre-plant / post-plant
+    llm_shown // the labeler had LLM opinions on screen before answering
   } = verdict;
 
   if (!matchId) throw new Error('matchId is required');
@@ -519,6 +521,7 @@ async function appendVerdict(verdict) {
   oneOf(motive, 'motive', VERDICT_CHOICES.motive);
   oneOf(outcome, 'outcome', VERDICT_CHOICES.outcome);
   oneOf(phase, 'phase', VERDICT_CHOICES.phase);
+  oneOf(llm_shown, 'llm_shown', ['yes']);
   if (numbers != null && numbers !== '' && !/^[0-5]v[0-5]$/.test(String(numbers))) throw new Error('numbers must look like 4v3');
 
   const record = {
@@ -536,7 +539,7 @@ async function appendVerdict(verdict) {
     created_at: new Date().toISOString()
   };
   // Label-pool provenance (optional): lets us stratify precision/recall by source, rank band, map, role
-  const extras = { candidate_id, category, role, map, rank_band, source, utility_blocked, decision, motive, outcome, numbers, phase };
+  const extras = { candidate_id, category, role, map, rank_band, source, utility_blocked, decision, motive, outcome, numbers, phase, llm_shown };
   for (const [k, v] of Object.entries(extras)) if (v != null && v !== '') record[k] = String(v);
 
   // Ensure data directory exists

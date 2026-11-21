@@ -5,49 +5,8 @@ import { MAP_CONFIG, worldToMiniMap, minimapViewAngleDeg } from '../utils/mapUti
 import agentData from '../utils/agentData.json';
 import mapSites from '../utils/mapSites.json';
 
-// Plain-English rule for every detector, so labelers judge the same thing the code checks.
-const TAGS = {
-  DRY_PEEK: { name: 'Dry peek', kind: 'flaw', rule: 'Died in the first 22 s with no teammate within 15 m and no utility used.' },
-  EARLY_DEATH_NO_ALLY: { name: 'Early death, no teammate near', kind: 'flaw', rule: 'Died in the first 22 s with no teammate within 15 m (utility was used, or the data does not say).' },
-  EARLY_DEATH_NO_UTILITY: { name: 'Early death, no utility', kind: 'flaw', rule: 'Died in the first 22 s with a teammate near, but no utility used.' },
-  UNSUPPORTED_ENTRY: { name: 'Unsupported entry', kind: 'flaw', rule: 'Duelist on attack died in the first 25 s, no teammate within 15 m, not traded.' },
-  SUPPORTED_ENTRY: { name: 'Supported entry', kind: 'good', rule: 'Duelist on attack died early, but a teammate was within 15 m or traded.' },
-  ISOLATED_PLAY: { name: 'Isolated from team', kind: 'flaw', rule: 'Initiator/Controller on attack: kill or death more than 25 m from every teammate, before plant.' },
-  STAYS_WITH_TEAM: { name: 'Stays with team', kind: 'good', rule: 'Initiator/Controller on attack: kill or death within 15 m of a teammate.' },
-  SOLO_HOLD_VS_STACK: { name: 'Solo hold vs stack', kind: 'flaw', rule: 'Defense death with 3+ enemies within 20 m and no teammate within 25 m.' },
-  ANCHORED_WITH_SUPPORT: { name: 'Anchored with support', kind: 'good', rule: 'Defense death with 3+ enemies within 20 m, but a teammate within 25 m.' },
-  LETS_TEAMMATES_ENTER_FIRST: { name: 'Let teammates enter first', kind: 'flaw', rule: 'At first contact on attack, not one of the 2 teammates nearest to it.' },
-  TAKES_SPACE: { name: 'Takes space', kind: 'good', rule: 'At first contact on attack, one of the 2 teammates nearest to it.' },
-  DOESNT_TRADE: { name: "Didn't trade", kind: 'flaw', rule: 'Teammate died within 15 m, killer within 25 m and in view, but no trade within 5 s.' },
-  TRADES_WELL: { name: 'Traded teammate', kind: 'good', rule: 'Teammate died within 15 m, killer within 25 m and in view, and was killed back within 5 s.' },
-  OPENING_DUEL_LOSS: { name: 'Lost opening duel', kind: 'flaw', rule: 'Duelist died in the first kill of the round.' },
-  OPENING_DUEL_WIN: { name: 'Won opening duel', kind: 'good', rule: 'Duelist got the first kill of the round.' },
-  BACKSTAB_DEATH: { name: 'Killed from behind', kind: 'flaw', rule: 'Killer was more than 85° away from where the player was looking.' },
-  CROSSHAIR_FACING_DUEL: { name: 'Facing the killer', kind: 'good', rule: 'Player was looking within 45° of the killer.' },
-  UNSYNCED_LURK_DEATH: { name: 'Unsynced lurk death', kind: 'flaw', rule: 'Sentinel on attack died 30 m+ from every teammate, before the team made contact.' },
-  SYNCED_LURK_KILL: { name: 'Synced lurk kill', kind: 'good', rule: 'Sentinel on attack got a kill 30 m+ from the team within 10 s of a team kill or plant.' },
-  POST_PLANT_ISOLATION: { name: 'Post-plant far from team', kind: 'info', rule: 'After plant, kill or death more than 25 m from every teammate.' },
-  REPEAT_DEATH_SPOT: { name: 'Repeat death spot', kind: 'flaw', rule: '3+ deaths in the same ~8 m spot, same side, same match.' },
-  // Extended detectors (labeler only until labels show they are accurate)
-  THREW_ADVANTAGE: { name: 'Threw the man advantage', kind: 'flaw', rule: 'Died while the team was up by 2+ players (e.g. 5v3), and nobody traded within 5 s.' },
-  FED_OFF_TEAMMATE: { name: 'Fed off a teammate', kind: 'flaw', rule: 'Killed by the same enemy who killed a teammate up to 3 s earlier, within 15 m of where that teammate fell.' },
-  CHASED_AFTER_KILL: { name: 'Chased after a kill', kind: 'flaw', rule: 'Got a kill, then died within 6 s at least 8 m from where they made it.' },
-  STAYED_AFTER_KILL: { name: 'Stayed after a kill', kind: 'flaw', rule: 'Got a kill, then died within 6 s within 3 m of the same spot (did not reposition).' },
-  BUNCHED_DEATH: { name: 'Bunched with a teammate', kind: 'flaw', rule: 'A teammate died within 2 s and 5 m of this death (one spray or one piece of utility got both).' },
-  SWING_INTO_TWO: { name: 'Swung into two enemies', kind: 'flaw', rule: 'At the death, 2+ enemies within 25 m were looking within 10° of the player.' },
-  SWING_INTO_OP: { name: 'Swung into an Operator', kind: 'flaw', rule: 'Killed by an Operator from 20 m or more.' },
-  WRONG_RANGE: { name: 'Wrong range for the gun', kind: 'flaw', rule: 'Died at a range the bought gun loses: shotgun over 12 m (Shorty 8 m), SMG over 25 m, Operator under 6 m.' },
-  DIED_TO_ECO: { name: 'Died to an eco', kind: 'flaw', rule: 'Had a full buy (3900+) and was killed by an enemy whose buy was 2000 or less.' },
-  NO_ARMOR_WITH_CREDITS: { name: 'Skipped armor with money left', kind: 'flaw', rule: 'Bought a gun (2900+) but had no or light armor with 1000+ credits left, and died.' },
-  FAILED_SAVE: { name: 'Failed to save the gun', kind: 'flaw', rule: 'Died with a 3900+ buy after the round was already lost (too late to defuse, or too late to plant).' },
-  SAT_ON_SPIKE: { name: 'Sat on the spike', kind: 'flaw', rule: 'Attacker died within 5 m of the planted spike.' },
-  DIED_ON_DEFUSE: { name: 'Died on the defuse', kind: 'flaw', rule: 'Defender died within 3 m of the planted spike (likely tapped without clearing).' },
-  RETAKE_TRICKLE: { name: 'Retook alone', kind: 'flaw', rule: 'Defender died after the plant with no living teammate within 15 m.' },
-  ECO_HERO: { name: 'Eco hero', kind: 'good', rule: 'Got a kill on a buy of 2000 or less against an enemy with 3900+.' },
-  DEFUSE_DENIED_KILL: { name: 'Denied the defuse', kind: 'good', rule: 'Attacker killed a defender within 3 m of the planted spike.' },
-  RETAKE_TOGETHER_KILL: { name: 'Retake kill with a teammate', kind: 'good', rule: 'Defender got a kill after the plant with a teammate within 15 m.' },
-  EXIT_FRAG: { name: 'Exit frag', kind: 'info', rule: 'Kill after the enemy could no longer win the round (too late to defuse, or too late to plant).' }
-};
+// Every label (detector tags with their rules + hand-picked ones) comes from /api/dev/catalog,
+// the same list the LLMs choose from.
 // The two human questions asked on every round, next to the detector question
 const DECISIONS = [['good', 'Good idea'], ['neutral', 'Fine'], ['bad', 'Bad idea']];
 const MOTIVES = [
@@ -72,6 +31,10 @@ function momentContext(card) {
     phase: t.postPlant ? 'post-plant' : 'pre-plant'
   };
 }
+const VERDICT_TEXT = {
+  flagged: { right: 'Agrees with the detector', wrong: 'Disagrees with the detector', unsure: 'Unsure about the detector' },
+  unflagged: { right: 'Agrees there was nothing to flag', wrong: 'Thinks the detector missed something', unsure: 'Unsure' }
+};
 const OUTCOME_TEXT = { won: 'They got the kill', lost: 'They died', teammate: "A teammate's fight" };
 const NOTHING_WRONG = 'CLEAN_ENGAGEMENT';
 
@@ -213,7 +176,27 @@ export default function DevTelemetryLabeler() {
   const [status, setStatus] = useState(null);
   const [sessionCount, setSessionCount] = useState(0);
   const [showSources, setShowSources] = useState(false);
+  const [tags, setTags] = useState({});
+  const [query, setQuery] = useState('');
+  const [llm, setLlm] = useState(null); // { id, loading, opinions }
   const saving = useRef(false);
+
+  useEffect(() => {
+    if (!rater) return;
+    api.get('/api/dev/catalog').then(r => setTags(r.data)).catch(() => {});
+  }, [rater]);
+
+  // LLM second opinions for the round on screen (cached server-side, so revisits cost nothing)
+  const cardId = card?.candidate_id;
+  useEffect(() => {
+    if (!cardId) return;
+    let live = true;
+    setLlm({ id: cardId, loading: true, opinions: [] });
+    api.get('/api/dev/llm-opinions', { params: { candidate: cardId } })
+      .then(r => live && setLlm({ id: cardId, loading: false, opinions: r.data.opinions || [] }))
+      .catch(() => live && setLlm({ id: cardId, loading: false, opinions: [], failed: true }));
+    return () => { live = false; };
+  }, [cardId]);
 
   const loadStatus = useCallback(() => {
     api.get('/api/dev/pool/status').then(r => setStatus(r.data)).catch(() => {});
@@ -228,6 +211,7 @@ export default function DevTelemetryLabeler() {
     setUtilityBlocked(false);
     setDecision('');
     setMotive('');
+    setQuery('');
     try {
       const r = await api.get('/api/dev/next', { params: { rater, focus: focus || undefined } });
       if (r.status === 204 || !r.data) {
@@ -284,6 +268,7 @@ export default function DevTelemetryLabeler() {
         decision: decision || undefined,
         motive: motive || undefined,
         ...momentContext(card),
+        llm_shown: llm?.id === card.candidate_id && llm.opinions.some(o => o.ok) ? 'yes' : undefined,
         rater
       });
       setSessionCount(c => c + 1);
@@ -294,7 +279,7 @@ export default function DevTelemetryLabeler() {
     } finally {
       saving.current = false;
     }
-  }, [card, note, utilityBlocked, decision, motive, rater, loadNext, loadStatus]);
+  }, [card, note, utilityBlocked, decision, motive, llm, rater, loadNext, loadStatus]);
 
   const flagged = card?.category === 'flagged';
   const answerRight = () => save(flagged ? card.detector_tag : NOTHING_WRONG, 'Y');
@@ -345,7 +330,7 @@ export default function DevTelemetryLabeler() {
   }
 
   const snap = card?.timeline?.[frame]?.snapshot;
-  const tagInfo = card?.detector_tag ? TAGS[card.detector_tag] : null;
+  const tagInfo = card?.detector_tag ? tags[card.detector_tag] : null;
   const ctx = momentContext(card);
   // Spike shows on every moment after the plant; distance is from the judged player to it
   const moment = card?.timeline?.[frame];
@@ -368,7 +353,7 @@ export default function DevTelemetryLabeler() {
         </span>
         <select value={focus} onChange={e => setFocus(e.target.value)} className="bg-ink/70 border border-line rounded-lg px-2 py-1.5">
           <option value="">All detectors (balanced)</option>
-          {buckets.map(b => <option key={b} value={b}>{TAGS[b]?.name || b.toLowerCase()}</option>)}
+          {buckets.map(b => <option key={b} value={b}>{tags[b]?.name || b.toLowerCase()}</option>)}
         </select>
         <button onClick={() => setShowSources(v => !v)} className="flex items-center gap-1.5 bg-line/60 hover:bg-line rounded-lg px-3 py-1.5"><Database className="w-4 h-4" />Sources</button>
         <button onClick={() => { writeStored(raterKey, ''); setRater(''); }} className="text-muted hover:text-fg">{rater} · switch</button>
@@ -391,7 +376,7 @@ export default function DevTelemetryLabeler() {
 
       {!card && !loading && empty && (
         <div className="rounded-xl bg-panel border border-line p-8 text-center text-fg/85">
-          No unlabeled rounds{focus ? ` for "${TAGS[focus]?.name || focus}"` : ''} right now. The crawler is fetching more; this page checks again every 15 s.
+          No unlabeled rounds{focus ? ` for "${tags[focus]?.name || focus}"` : ''} right now. The crawler is fetching more; this page checks again every 15 s.
           {!status?.crawler?.seeds?.length && <div className="mt-2">Add a few accounts under <b>Sources</b> to give it more players to pull from.</div>}
         </div>
       )}
@@ -512,6 +497,30 @@ export default function DevTelemetryLabeler() {
                 </div>
               </details>
 
+              {llm?.id === card.candidate_id && (
+                <div className="rounded-lg border border-line bg-ink/50 p-3 space-y-2.5" aria-live="polite">
+                  <div className="text-secondary font-semibold">Second opinions from LLMs</div>
+                  {llm.loading && <div className="text-secondary text-muted">Asking the LLMs…</div>}
+                  {llm.failed && <div className="text-secondary text-amber-300">Could not reach the backend for LLM opinions.</div>}
+                  {llm.opinions.map(o => (
+                    <div key={o.provider} className="text-secondary space-y-0.5">
+                      <div><span className="font-semibold">{o.name}</span> <span className="text-muted">{o.model}</span></div>
+                      {o.ok ? (
+                        <>
+                          <div className="text-fg">
+                            {VERDICT_TEXT[flagged ? 'flagged' : 'unflagged'][o.detector_verdict] || 'No verdict'}
+                            {o.label && <> · says <b>{o.label === NOTHING_WRONG ? 'Nothing notable' : (tags[o.label]?.name || o.label)}</b></>}
+                          </div>
+                          <div className="text-muted">
+                            {[DECISIONS.find(d => d[0] === o.decision)?.[1], MOTIVES.find(m => m[0] === o.motive)?.[1] && `motive: ${MOTIVES.find(m => m[0] === o.motive)[1].toLowerCase()}`, o.confidence && `confidence ${o.confidence}/3`].filter(Boolean).join(' · ')}
+                          </div>
+                          {o.reason && <div className="text-fg/85">{o.reason}</div>}
+                        </>
+                      ) : <div className="text-amber-300">{o.error}</div>}
+                    </div>
+                  ))}
+                </div>
+              )}
               {ctx && (
                 <div className="text-secondary text-fg/85 tabular-nums">
                   {OUTCOME_TEXT[ctx.outcome]} · {ctx.numbers} alive before it · {ctx.phase}
@@ -554,16 +563,29 @@ export default function DevTelemetryLabeler() {
               ) : (
                 <div className="space-y-2">
                   <div className="text-fg/85">What was it really? <span className="text-muted">(Esc to go back)</span></div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <input autoFocus value={query} onChange={e => setQuery(e.target.value)} placeholder={`Search ${Object.keys(tags).length} labels (e.g. ego, spike, eco)`}
+                    aria-label="Search labels" className="w-full bg-ink/70 border border-line rounded-lg px-3 py-2" />
+                  <div className="max-h-[28rem] overflow-y-auto space-y-3 pr-1">
                     <button onClick={() => pick(NOTHING_WRONG)} className="rounded-lg bg-line/60 hover:bg-line px-3 py-1.5">Nothing notable</button>
-                    {[...Object.entries(TAGS)].filter(([t]) => t !== card.detector_tag)
-                      .sort(([, a], [, b]) => (a.kind === 'flaw' ? 0 : 1) - (b.kind === 'flaw' ? 0 : 1))
-                      .map(([t, info]) => (
-                        <button key={t} onClick={() => pick(t)} title={info.rule}
-                          className={`rounded-lg px-3 py-1.5 border ${info.kind === 'flaw' ? 'border-amber-500/40 hover:bg-amber-500/20' : 'border-emerald-500/40 hover:bg-emerald-500/20'}`}>
-                          {info.name}
-                        </button>
-                      ))}
+                    {[...new Set(Object.values(tags).map(t => t.theme))].map(theme => {
+                      const q = query.trim().toLowerCase();
+                      const items = Object.entries(tags).filter(([t, info]) => info.theme === theme && t !== card.detector_tag &&
+                        (!q || `${t} ${info.name} ${info.rule}`.toLowerCase().includes(q)));
+                      if (!items.length) return null;
+                      return (
+                        <div key={theme}>
+                          <div className="text-min text-muted mb-1">{theme}</div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {items.map(([t, info]) => (
+                              <button key={t} onClick={() => pick(t)} title={info.rule}
+                                className={`rounded-lg px-3 py-1.5 border text-secondary ${info.kind === 'flaw' ? 'border-amber-500/40 hover:bg-amber-500/20' : info.kind === 'good' ? 'border-emerald-500/40 hover:bg-emerald-500/20' : 'border-sky-500/40 hover:bg-sky-500/20'}`}>
+                                {info.name}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

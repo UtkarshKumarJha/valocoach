@@ -52,6 +52,9 @@
    down to 75%, scale the whole page up in step (everything is in rem); past 4/3 it stops scaling and the grid flexes. */
 html { font-size: clamp(100%, calc(100vw / 102.5), 133.333%); }
 
+/* Dark page: native scrollbars, selects and checkboxes follow */
+:root { color-scheme: dark; }
+
 body {
   background-color: var(--color-ink);
   /* faint tactical grid, the one decorative layer on the page */

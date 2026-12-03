@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
-import { Search, Loader2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Search, ArrowRight } from 'lucide-react';
 import { MAP_CONFIG } from '../utils/mapUtils';
+import { rankIcon } from '../utils/icons';
+import { loadReport, reportPath, store } from '../api';
+import Link from './Link';
 
 // Illustration only, not player data: one death outside trade range, drawn over the real Ascent minimap.
 function HeroMap() {
@@ -35,16 +38,27 @@ function HeroMap() {
   );
 }
 
-export default function SearchHero({ onSearch, isLoading, syncProgress }) {
+export default function SearchHero({ onSearch, go }) {
   const [riotId, setRiotId] = useState('');
-  const [region, setRegion] = useState('ap');
+  const [region, setRegion] = useState(store.region);
+  const [recent] = useState(store.recent);
+  const inputRef = useRef(null);
 
-  const handleSubmit = (e) => {
+  // "/" jumps to the search box from anywhere on the page
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) { e.preventDefault(); inputRef.current?.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const handleSubmit = e => {
     e.preventDefault();
-    if (riotId.includes('#')) {
-      const [name, tag] = riotId.split('#');
-      onSearch(region, name, tag);
-    }
+    const [name, tag] = riotId.split('#').map(s => s.trim());
+    if (!name || !tag) return;
+    store.setRegion(region);
+    onSearch(region, name, tag);
   };
 
   return (
@@ -54,63 +68,60 @@ export default function SearchHero({ onSearch, isLoading, syncProgress }) {
         <div className="relative w-full max-w-6xl mx-auto px-4 pt-56 pb-12 lg:py-16">
           {/* entrance: the h1 rises line by line out of masks, then the rest fades up once (index.css .enter-*) */}
           <h1 className="font-display text-display text-fg">
-            <span className="enter-mask"><span className="enter-line">Valorant habit coach</span></span>
-            <span className="enter-mask"><span className="enter-line [animation-delay:80ms]">for ranked players</span></span>
+            <span className="enter-mask"><span className="enter-line">Find the habits</span></span>
+            <span className="enter-mask"><span className="enter-line [animation-delay:80ms]">that lose you rounds</span></span>
           </h1>
           <p className="enter-up [animation-delay:350ms] mt-5 text-body text-fg/85 max-w-lg">
             Reads your last 50 ranked, unrated and premier matches, compares every fight with players on your role in your own lobbies, and pins each habit on the map.
           </p>
 
           <form onSubmit={handleSubmit} className="enter-up [animation-delay:410ms] mt-8 max-w-xl">
-            <label htmlFor="riot-id" className="block text-secondary text-fg mb-2">Your Riot ID</label>
+            <label htmlFor="riot-id" className="block text-secondary text-fg mb-2">Your Riot ID <kbd className="ml-2 text-min text-muted border border-line rounded px-1.5">/</kbd></label>
             <div className="flex items-stretch gap-2 rounded-lg border border-line bg-panel p-1.5 focus-within:border-ally transition-colors">
-              <select
-                value={region}
-                onChange={(e) => setRegion(e.target.value)}
-                aria-label="Region"
-                className="shrink-0 bg-ink rounded-md px-2 text-secondary font-semibold text-fg outline-none cursor-pointer disabled:opacity-50"
-                disabled={isLoading}
-              >
+              <select value={region} onChange={e => setRegion(e.target.value)} aria-label="Region"
+                className="shrink-0 bg-ink rounded-md px-2 text-secondary font-semibold text-fg outline-none cursor-pointer">
                 <option value="ap">AP</option>
                 <option value="na">NA</option>
                 <option value="eu">EU</option>
                 <option value="kr">KR</option>
               </select>
-              <input
-                id="riot-id"
-                type="text"
-                placeholder="Name#TAG"
-                required
-                pattern="[^#]+#[^#]+"
-                title="Use the format Name#TAG, for example Thunder#9596"
-                autoComplete="off"
-                disabled={isLoading}
-                value={riotId}
-                onChange={(e) => setRiotId(e.target.value)}
-                className="flex-1 min-w-0 bg-transparent px-2 py-2 text-body text-fg placeholder-muted focus:outline-none disabled:opacity-50"
-              />
-              <button
-                type="submit"
-                disabled={isLoading}
-                aria-label="Analyze my matches" className="btn-step shrink-0 inline-flex items-center gap-2 min-h-11 px-4 sm:px-5 rounded-md bg-ally text-ink font-bold text-body disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Search className="w-5 h-5" />}
-                <span className="hidden sm:inline">{isLoading ? 'Analyzing' : 'Analyze my matches'}</span>
+              <input ref={inputRef} id="riot-id" name="riot-id" type="text" placeholder="Name#TAG" required
+                pattern="\s*[^#]+\s*#\s*[^#]+\s*" title="Use the format Name#TAG, for example Thunder#9596"
+                autoComplete="off" spellCheck="false" value={riotId} onChange={e => setRiotId(e.target.value)}
+                className="flex-1 min-w-0 bg-transparent px-2 py-2 text-body text-fg placeholder-muted focus:outline-none" />
+              <button type="submit" aria-label="Analyze my matches"
+                className="btn-step shrink-0 inline-flex items-center gap-2 min-h-11 px-4 sm:px-5 rounded-md bg-ally text-ink font-bold text-body cursor-pointer">
+                <Search className="w-5 h-5" aria-hidden="true" />
+                <span className="hidden sm:inline">Analyze my matches</span>
               </button>
             </div>
-            <p className="mt-2 text-min text-muted">Free, no sign-in. Your first visit takes about a minute while your matches download.</p>
-            {/* Real status only: sync progress for a new player, otherwise the report is being built */}
-            {isLoading && !syncProgress && <p role="status" className="mt-4 text-secondary text-ally">Building your report…</p>}
-            {syncProgress && (
-              <div role="status" className="mt-4 rounded-lg bg-panel border border-line p-4 text-secondary text-fg">
-                <div>First visit: downloading your recent matches, <span className="tabular-nums">{syncProgress.processed || 0} of {syncProgress.total || 50}</span>.</div>
-                <div className="mt-2 h-1.5 rounded-full bg-line overflow-hidden"><div className="h-full bg-ally transition-all" style={{ width: `${syncProgress.percent || 0}%` }} /></div>
-              </div>
-            )}
+            <p className="mt-2 text-min text-muted">Free, no sign-in. The first visit takes about a minute while your matches download.</p>
           </form>
+
+          {recent.length > 0 && (
+            <nav aria-label="Recent players" className="enter-up [animation-delay:470ms] mt-8 max-w-xl">
+              <h2 className="text-secondary text-muted mb-2">Pick up where you left off</h2>
+              <ul className="flex flex-wrap gap-2">
+                {recent.map(p => {
+                  const icon = rankIcon(p.rank);
+                  const warm = () => loadReport(p.region, p.name, p.tag).catch(() => {}); // hover = head start
+                  return (
+                    <li key={p.key}>
+                      <Link to={reportPath(p.region, p.name, p.tag)} go={go} onPointerEnter={warm} onFocus={warm}
+                        className="group min-h-11 inline-flex items-center gap-2 rounded-lg border border-line bg-panel/80 pl-2 pr-3 py-1.5 hover:border-ally transition-colors">
+                        {icon ? <img src={icon} alt="" width="24" height="24" className="w-6 h-6" /> : <span className="w-6" aria-hidden="true" />}
+                        <span className="text-secondary font-semibold text-fg">{p.name}<span className="text-muted">#{p.tag}</span></span>
+                        <span className="text-min text-muted uppercase">{p.region}</span>
+                        <ArrowRight className="w-4 h-4 text-muted group-hover:text-ally transition-colors" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+          )}
         </div>
       </section>
-
     </div>
   );
 }

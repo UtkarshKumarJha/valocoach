@@ -32,7 +32,18 @@ function loadDiskCache() {
   }
 }
 
+// Coalesce writes: stringifying the whole store (30 MB+) blocks the event loop ~0.2 s, and one sync used to write it 4 times
+let saveTimer = null;
 function saveDiskCache() {
+  saveTimer ||= setTimeout(writeDiskCacheNow, 2000);
+}
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.once(sig, () => { if (saveTimer) writeDiskCacheNow(); process.exit(0); });
+}
+
+function writeDiskCacheNow() {
+  clearTimeout(saveTimer);
+  saveTimer = null;
   try {
     const dir = path.dirname(CACHE_FILE);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -95,37 +106,39 @@ async function upsertPlayer(playerData) {
   return inMemoryPlayers.get(cleanId);
 }
 
+// Players whose Mongo matches are merged into memory in this process. Every save writes memory first, so after
+// one merge memory holds everything; a cold Atlas read of ~40 full matches takes ~3 s, the analysis ~0.5 s.
+const hydrated = new Set();
+
 /**
- * Get matches for a player, sorted by playedAt descending, limited to limit
+ * Get matches for a player, sorted by playedAt descending, limited to limit.
+ * Union of Mongo and the disk/memory copy: matches synced while Mongo was down live only in memory,
+ * and a later sync with Mongo up must not hide them (a refresh once shrank a 46-match report to 42).
  */
 async function getMatches(riotId, limit = 100) {
   const cleanId = riotId.toLowerCase().trim();
-  let matches = [];
 
-  if (isMongoConnected()) {
+  if (!hydrated.has(cleanId) && isMongoConnected()) {
     try {
       const p = await Player.findOne({ riotId: cleanId }).lean();
-      if (p) {
-        matches = (await Match.find({ player: p._id })
-          .sort({ playedAt: -1 })
-          .limit(limit)
-          .lean())
-          // Docs saved before strict:false lack all_players/queue; skip them so the player re-syncs fully
-          .filter(m => Array.isArray(m.all_players) && m.all_players.length > 0 && m.queue);
-      }
+      const fromMongo = !p ? [] : (await Match.find({ player: p._id })
+        .sort({ playedAt: -1 })
+        .limit(Math.max(limit, 100))
+        .lean())
+        // Docs saved before strict:false lack all_players/queue; skip them so the player re-syncs fully
+        .filter(m => Array.isArray(m.all_players) && m.all_players.length > 0 && m.queue);
+      const mem = inMemoryMatches.get(cleanId) || [];
+      const have = new Set(mem.map(m => m.matchId));
+      inMemoryMatches.set(cleanId, [...mem, ...fromMongo.filter(m => !have.has(m.matchId))]);
+      hydrated.add(cleanId);
     } catch (err) {
-      console.warn('[storeService] Mongo read matches failed, fallback to memory:', err.message);
+      console.warn('[storeService] Mongo read matches failed, using memory:', err.message);
     }
   }
 
-  if (!matches || matches.length === 0) {
-    const memList = inMemoryMatches.get(cleanId) || [];
-    matches = [...memList]
-      .sort((a, b) => new Date(b.playedAt) - new Date(a.playedAt))
-      .slice(0, limit);
-  }
-
-  return matches;
+  return [...(inMemoryMatches.get(cleanId) || [])]
+    .sort((a, b) => new Date(b.playedAt) - new Date(a.playedAt))
+    .slice(0, limit);
 }
 
 /**

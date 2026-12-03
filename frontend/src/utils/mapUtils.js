@@ -132,3 +132,18 @@ export function minimapViewAngleDeg(viewRadians, mapName) {
   const dy = Math.cos(viewRadians) * config.yMult;
   return Math.atan2(dy, dx) * (180 / Math.PI);
 }
+
+const CELL = 800; // ~8 m in game units: same cell size the repeat-death detector uses
+
+/** Top N 8 m cells by event count, with the mean position of the events in each. */
+export function topSpots(events, n = 3) {
+  const cells = new Map();
+  for (const e of events) {
+    const key = `${Math.floor(e.x / CELL)}_${Math.floor(e.y / CELL)}`;
+    const c = cells.get(key) || { x: 0, y: 0, count: 0 };
+    c.x += e.x; c.y += e.y; c.count += 1;
+    cells.set(key, c);
+  }
+  return [...cells.values()].filter(c => c.count >= 2).sort((a, b) => b.count - a.count).slice(0, n)
+    .map(c => ({ x: c.x / c.count, y: c.y / c.count, count: c.count }));
+}

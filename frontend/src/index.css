@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,400..800&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -139,7 +138,15 @@ table, .tabular-nums, [data-num] {
 }
 .btn-step:not(:disabled):active { transform: translateY(1px) scale(.985); transition-duration: 90ms; }
 
+/* The picked round on the map: one expanding ring each time it changes (keyed remount restarts it) */
+.ping-once { animation: pingOnce 0.9s cubic-bezier(0, 0, 0.2, 1) 2; opacity: 0; }
+@keyframes pingOnce { 0% { transform: scale(0.6); opacity: 0.7; } 100% { transform: scale(2.4); opacity: 0; } }
+
+/* Thin scrollbars for the round feed and chat log */
+.scroll-thin { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+
 @media (prefers-reduced-motion: reduce) {
+  .ping-once { animation: none; }
   .enter-line, .enter-up { animation: none; opacity: 1; transform: none; }
   .hero-map .step, .hero-map .ring, .hero-map .sight, .animate-fade-in, .animate-slide-up { animation: none; opacity: 1; stroke-dashoffset: 0; }
   * { scroll-behavior: auto; }

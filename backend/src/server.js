@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const zlib = require('zlib');
 const mongoose = require('mongoose');
 const ingestionRoutes = require('./routes/ingestionRoutes');
 const coachingRoutes = require('./routes/coachingRoutes');
@@ -8,7 +9,24 @@ const devRoutes = require('./routes/devRoutes');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(express.json({ limit: '2mb' })); // chat posts the whole report back as context
+app.use(express.json({ limit: '2mb' })); // labeler verdicts carry round context; chat now sends only the conversation
+
+// gzip JSON (a report is ~450 KB raw, ~50 KB gzipped). Async so a big body never blocks other requests.
+app.use((req, res, next) => {
+  if (!/\bgzip\b/.test(req.headers['accept-encoding'] || '')) return next();
+  const json = res.json.bind(res);
+  res.json = body => {
+    const raw = Buffer.from(JSON.stringify(body));
+    if (raw.length < 1400) return json(body);
+    zlib.gzip(raw, (err, gz) => {
+      if (err) return json(body);
+      res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' });
+      res.send(gz);
+    });
+    return res;
+  };
+  next();
+});
 
 // CORS: hosted, the Vercel frontend proxies /api same-origin; FRONTEND_ORIGIN allows direct calls from that site only
 app.use((req, res, next) => {

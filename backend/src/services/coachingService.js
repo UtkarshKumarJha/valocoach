@@ -192,36 +192,6 @@ exports.generateCoachingDebrief = async (region, name, tag, requestedMap = null,
     ? requestedRole 
     : detectPrimaryRole(matches);
 
-  // 2. Trend Engine (Adaptive Rolling Average Deltas)
-  const trends = {};
-  if (matches.length >= 2) {
-    const windowSize = Math.max(1, Math.floor(matches.length / 2));
-    const latestMatches = matches.slice(0, windowSize);
-    const oldestMatches = matches.slice(windowSize, windowSize * 2);
-
-    const calcAvg = (arr, metricFn) => arr.length ? arr.reduce((acc, m) => acc + metricFn(m), 0) / arr.length : 0;
-    
-    // HS%
-    const latestHS = calcAvg(latestMatches, m => m.headshotPct || 0);
-    const oldestHS = calcAvg(oldestMatches, m => m.headshotPct || 0);
-    trends.hs_pct = {
-      delta: Number((latestHS - oldestHS).toFixed(3)),
-      direction: latestHS >= oldestHS ? 'improving' : 'declining',
-      window: windowSize
-    };
-
-    // ACS
-    const latestACS = calcAvg(latestMatches, m => m.acs || 0);
-    const oldestACS = calcAvg(oldestMatches, m => m.acs || 0);
-    trends.acs = {
-      delta: Number((latestACS - oldestACS).toFixed(1)),
-      direction: latestACS >= oldestACS ? 'improving' : 'declining',
-      window: windowSize
-    };
-  } else {
-    trends.note = "Trend Engine requires at least 2 matches to compute delta trends.";
-  }
-
   // 2. Rank Extraction (Requirement 2)
   // Priority: Most recent competitive match payload (verify tier field name)
   let verifiedRank = null;
@@ -388,6 +358,7 @@ exports.generateCoachingDebrief = async (region, name, tag, requestedMap = null,
     habits: roleFilteredHabits,
     role_mix: roleMix,
     next_focus: nextFocus,
+    synced_at: require('./ingestionQueue').getSyncProgress(riotId).completedAt || null,
     context: {
       map: primaryMap,
       role: primaryRole,
@@ -397,8 +368,21 @@ exports.generateCoachingDebrief = async (region, name, tag, requestedMap = null,
     }
   };
 
-  // 8. Gemini LLM Orchestration
-  let debriefText = "Tactical debrief generated from verified telemetry.";
+  // The report never waits on the LLM: it ships the deterministic debrief; the AI one comes from getAiDebrief
+  const output = {
+    analysis: masterBlob,
+    debrief: buildDeterministicDebrief(masterBlob)
+  };
+
+  // Cache result
+  setCachedAnalysis(cacheKey, output);
+
+  return output;
+};
+
+/** Gemini debrief for one report, validated against its evidence; anything off falls back to the template. */
+async function llmDebrief(masterBlob) {
+  let debriefText = null; // no key -> the deterministic template
   try {
     const key = process.env.GEMINI_API_KEY || process.env.GEMINI_KEY;
     if (key) {
@@ -465,28 +449,42 @@ exports.generateCoachingDebrief = async (region, name, tag, requestedMap = null,
     debriefText = `Gemini LLM Provider Error: ${error.message}. Please verify your API Key or Network permissions.`;
   }
 
-  // Post-validate debrief against evidence packet
-  debriefText = postValidateDebrief(debriefText, masterBlob);
+  const debrief = postValidateDebrief(debriefText, masterBlob);
+  return { debrief, source: debrief === debriefText ? 'ai' : 'template' };
+}
 
-  const output = {
-    analysis: masterBlob,
-    debrief: debriefText
-  };
-
-  // Cache result
-  setCachedAnalysis(cacheKey, output);
-
-  return output;
+/** The AI debrief for a report, at most one Gemini call per cached report (concurrent callers share it). */
+exports.getAiDebrief = async (region, name, tag) => {
+  const output = await exports.generateCoachingDebrief(region, name, tag);
+  output.aiDebrief ||= llmDebrief(output.analysis);
+  return output.aiDebrief;
 };
+
+/** A finished sync means new matches: drop every cached report for that player. */
+exports.invalidatePlayer = riotId => {
+  for (const key of analysisCache.keys()) if (key.split(':')[1] === riotId) analysisCache.delete(key);
+};
+
+/** What the browser gets. The server keeps the full blob for chat and the AI debrief; the page never reads
+ *  telemetry_intelligence.habits (a superset copy of habits) or exampleCues, ~40% of the payload. */
+exports.toClient = ({ analysis, debrief }) => ({
+  debrief,
+  analysis: {
+    ...analysis,
+    telemetry_intelligence: { ...analysis.telemetry_intelligence, habits: undefined, peer_baselines: undefined },
+    habits: analysis.habits.map(({ exampleCues, ...h }) => h)
+  }
+});
 
 /**
  * Interactive Coach Chat with Gemini & Function Calling Tools (Requirement 7)
  */
-exports.chatWithCoach = async ({ riotId, messages, contextData }) => {
+exports.chatWithCoach = async ({ region, riotId, messages }) => {
+  const [name, tag] = String(riotId || '').split('#');
+  // Context comes from the server's report cache (rebuilt in ~0.2 s if evicted): the client sends only the chat
+  const { analysis: contextData } = await exports.generateCoachingDebrief(region, name, tag);
   const key = process.env.GEMINI_API_KEY || process.env.GEMINI_KEY;
-  if (!key) {
-    throw new Error("Gemini API key is not configured.");
-  }
+  if (!key) return groundedReply(messages, contextData);
 
   const genAI = new GoogleGenerativeAI(key);
   const modelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
@@ -611,30 +609,40 @@ exports.chatWithCoach = async ({ riotId, messages, contextData }) => {
     return { reply: result.response.text() };
   } catch (err) {
     console.warn("[chatWithCoach] Tool call or Gemini error, using grounded fallback:", err.message);
-    // Grounded fallback
-    const latestUserMsg = (messages[messages.length - 1]?.content || '').toLowerCase();
-    const cues = contextData?.telemetry_intelligence?.replay_cue_sheet || [];
-    const habits = contextData?.habits || [];
-
-    if (latestUserMsg.includes('habit') || latestUserMsg.includes('playstyle')) {
-      const topHabit = habits.find(h => (h.tier === 'pattern' || h.tier === 'strong habit') && h.k > 0);
-      return { 
-        reply: topHabit 
-          ? `Your clearest habit is ${topHabit.title} as ${topHabit.role} on ${topHabit.side} (${topHabit.tier}): ${topHabit.k} of ${topHabit.n} (${topHabit.ratePct}%). ${topHabit.narrative}`
-          : "I don't have data on that."
-      };
-    }
-    if (latestUserMsg.includes('round') || latestUserMsg.includes('cue')) {
-      const topCue = cues[0];
-      return {
-        reply: topCue
-          ? `Round ${topCue.round} on ${topCue.map} (${topCue.clock_display}): ${topCue.habit_title}, as ${topCue.role} on ${topCue.side}.`
-          : "I don't have data on that."
-      };
-    }
-    return {
-      reply: "I don't have data on that."
-    };
+    return groundedReply(messages, contextData);
   }
 };
-exports._test = { postValidateDebrief, buildDeterministicDebrief };
+
+/** No LLM (no key, quota, error): answer the common questions straight from the report, else say so. */
+function groundedReply(messages, contextData) {
+  const latestUserMsg = (messages[messages.length - 1]?.content || '').toLowerCase();
+  const cues = contextData?.telemetry_intelligence?.replay_cue_sheet || [];
+  const habits = contextData?.habits || [];
+  const focus = contextData?.next_focus;
+
+  if (focus && /work on|focus|first|improve/.test(latestUserMsg)) {
+    return {
+      reply: focus.type === 'reduce'
+        ? `${focus.title} as ${focus.role} on ${focus.side}: ${focus.current_pct}% now, players like you ${focus.target_pct}%. Aim for ${focus.target_pct}% or lower over your next 10 matches.${focus.proven ? '' : ' It is not a proven habit yet, so treat it as a check.'}`
+        : `Nothing to fix stands out. Keep ${focus.title} as ${focus.role} on ${focus.side} at ${focus.current_pct}% or higher.`
+    };
+  }
+  if (latestUserMsg.includes('habit') || latestUserMsg.includes('playstyle')) {
+    const topHabit = habits.find(h => (h.tier === 'pattern' || h.tier === 'strong habit') && h.k > 0);
+    return {
+      reply: topHabit
+        ? `Your clearest habit is ${topHabit.title} as ${topHabit.role} on ${topHabit.side} (${topHabit.tier}): ${topHabit.k} of ${topHabit.n} (${topHabit.ratePct}%). ${topHabit.narrative}`
+        : "I don't have data on that."
+    };
+  }
+  if (latestUserMsg.includes('round') || latestUserMsg.includes('cue')) {
+    const topCue = cues[0];
+    return {
+      reply: topCue
+        ? `Round ${topCue.round} on ${topCue.map} (${topCue.clock_display}): ${topCue.habit_title}, as ${topCue.role} on ${topCue.side}.`
+        : "I don't have data on that."
+    };
+  }
+  return { reply: "I don't have data on that." };
+}
+exports._test = { postValidateDebrief, buildDeterministicDebrief, groundedReply };

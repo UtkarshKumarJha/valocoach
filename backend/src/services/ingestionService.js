@@ -47,6 +47,9 @@ exports.ingestPlayerData = async (region, name, tag, targetCount = 50, onProgres
     const PAGE_SIZE = 10;
     const MAX_PAGES = 10; // 10 pages * 10 = up to 100 raw matches queried to find targetCount supported
     const acceptedNormalized = [];
+    // A refresh only needs what is newer than the stored matches: pages are newest first, so stop at the first known one
+    const known = new Set((await storeService.getMatches(riotId, 100)).map(m => m.matchId));
+    let reachedKnown = false;
     const skippedMatches = [];
     let startOffset = 0;
     let historyExhausted = false;
@@ -72,6 +75,8 @@ exports.ingestPlayerData = async (region, name, tag, targetCount = 50, onProgres
             await new Promise(r => setTimeout(r, (retryAfterSec + 1) * 1000));
             retries++;
           } else {
+            // 404 on the first page: no such Riot ID in this region. Fail the sync instead of "completing" empty
+            if (apiErr.response?.status === 404 && page === 0) throw new Error(`Player not found: ${riotId} (${region})`);
             console.warn(`[ingestion] Error fetching v4 matches at start=${startOffset}: ${apiErr.message}`);
             historyExhausted = true;
             break;
@@ -90,6 +95,7 @@ exports.ingestPlayerData = async (region, name, tag, targetCount = 50, onProgres
         if (!rawMatch || !rawMatch.metadata) continue;
 
         const matchId = rawMatch.metadata.match_id || rawMatch.metadata.matchid || 'unknown';
+        if (known.has(matchId)) { reachedKnown = true; break; } // everything after it is older
 
         // Filter queue: supported queues only (competitive, unrated, premier)
         const queueCheck = isSupportedQueue(rawMatch);
@@ -130,7 +136,7 @@ exports.ingestPlayerData = async (region, name, tag, targetCount = 50, onProgres
 
       // If fewer than PAGE_SIZE returned, history is exhausted
       if (onProgress) onProgress({ accepted: acceptedNormalized.length, target: targetCount });
-      if (rawMatches.length < PAGE_SIZE) historyExhausted = true;
+      if (rawMatches.length < PAGE_SIZE || reachedKnown) historyExhausted = true;
     }
 
     console.log(`[ingestion] Crawl complete for ${riotId}. Accepted: ${acceptedNormalized.length}, Skipped: ${skippedMatches.length}.`);

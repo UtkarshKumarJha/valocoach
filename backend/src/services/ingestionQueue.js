@@ -173,6 +173,7 @@ function triggerBackgroundSync(region, name, tag) {
         skippedMatches: res.skippedMatches,
         completedAt: new Date().toISOString()
       });
+      require('./coachingService').invalidatePlayer(riotId); // lazy: coachingService requires this module
     } catch (err) {
       console.warn(`[BackgroundSync] Sync failed for ${riotId}:`, err.message);
       // Generic message only: progress is client-visible

@@ -172,15 +172,27 @@ function bootstrapFromStoreCache() {
   }
 }
 
+// Parses line by line from the raw bytes: the index passed 500 MB, and Node cannot hold a string over ~512 MB.
+function readJsonLines(file) {
+  const buf = fs.readFileSync(file);
+  const out = [];
+  for (let start = 0; start < buf.length;) {
+    let end = buf.indexOf(10, start);
+    if (end === -1) end = buf.length;
+    const line = buf.toString('utf8', start, end).trim();
+    if (line) out.push(JSON.parse(line));
+    start = end + 1;
+  }
+  return out;
+}
+
 function init() {
   if (state) return;
   ensureDirs();
   state = fs.existsSync(STATE_FILE)
     ? JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'))
     : { seeds: [], frontier: [], crawled: {}, matchSources: {}, lastError: null, lastFetchAt: null };
-  candidates = fs.existsSync(INDEX_FILE)
-    ? fs.readFileSync(INDEX_FILE, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l))
-    : [];
+  candidates = fs.existsSync(INDEX_FILE) ? readJsonLines(INDEX_FILE) : [];
   candidateById = new Map(candidates.map(c => [c.id, c]));
   if (Object.keys(state.matchSources).length === 0) {
     bootstrapFromStoreCache();
@@ -565,4 +577,4 @@ function refreshLabels() {
   if (candidates) refreshLabelIndex();
 }
 
-module.exports = { init, addAccounts, refreshLabels, nextRound, cardById, markLabeled, addSeed, getStatus, ensureCrawler, _internals: { addMatch, pickNextAccount } };
+module.exports = { init, addAccounts, refreshLabels, nextRound, cardById, markLabeled, addSeed, getStatus, ensureCrawler, _internals: { addMatch, pickNextAccount, readJsonLines } };

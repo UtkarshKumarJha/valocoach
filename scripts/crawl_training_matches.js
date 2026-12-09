@@ -26,6 +26,7 @@ const MATCH_DIR = path.join(POOL, 'matches');
 const STATE_FILE = path.join(POOL, 'state.json');
 const FRONTIER_CAP = 20000;
 const MAX_ERRORS_IN_A_ROW = 20;
+const OUTAGE_WAIT_MS = 10 * 60 * 1000;
 const target = Number(process.argv[2]) || 10000;
 
 fs.mkdirSync(MATCH_DIR, { recursive: true });
@@ -61,7 +62,7 @@ async function crawlOnce() {
       queued.add(k);
       return { error: false };
     }
-    return { error: status !== 404 };
+    return { error: status !== 404, status };
   }
   let added = 0;
   for (const raw of res?.data || []) {
@@ -95,9 +96,15 @@ async function crawlOnce() {
     const r = await crawlOnce();
     save();
     errorsInARow = r.error ? errorsInARow + 1 : 0;
-    if (errorsInARow >= MAX_ERRORS_IN_A_ROW) {
-      console.error(`Stopping: ${MAX_ERRORS_IN_A_ROW} failed calls in a row (check HENRIK_API_KEY and the network).`);
+    if (r.status === 401 || r.status === 403) {
+      console.error(`Stopping: Henrik refused the key (HTTP ${r.status}). Check HENRIK_API_KEY.`);
       process.exit(1);
+    }
+    if (errorsInARow >= MAX_ERRORS_IN_A_ROW) {
+      // timeouts and 5xx: Henrik or the network is down for a while; wait instead of giving up overnight
+      console.error(`${new Date().toISOString()} ${MAX_ERRORS_IN_A_ROW} failed calls in a row; waiting ${OUTAGE_WAIT_MS / 60000} min`);
+      await new Promise(res => setTimeout(res, OUTAGE_WAIT_MS));
+      errorsInARow = 0;
     }
     if (r.added !== undefined) console.log(`${new Date().toISOString()} +${r.added}  total ${state.added}/${target}  calls ${state.calls}  frontier ${state.frontier.length}`);
   }

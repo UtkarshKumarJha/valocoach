@@ -18,13 +18,16 @@ const { globalTokenBucket, LIST_CALL_COST } = require('./ingestionQueue');
 const { normalizeV4Match } = require('../adapters/v4PayloadAdapter');
 const { isSupportedQueue, getTierBand } = require('../config/telemetryConfig');
 const { getCandidateSituations, buildRadarSnapshot, getLabels } = require('./devTelemetryService');
-const { groupKillsByRound } = require('./situationDetectors');
+const { groupKillsByRound, getSideForRound } = require('./situationDetectors');
 
 const POOL_DIR = path.resolve(__dirname, '..', '..', '..', 'data', 'label_pool');
 const MATCH_DIR = path.join(POOL_DIR, 'matches');
 const STATE_FILE = path.join(POOL_DIR, 'state.json');
 const INDEX_FILE = path.join(POOL_DIR, 'candidates.jsonl');
 const STORE_CACHE_FILE = path.resolve(__dirname, '..', '..', 'data', 'store_cache.json');
+// Turning points and throws from the win-chance model (ml/winprob/swings.py); absent until that script has run
+const WINPROB_FLAGS_FILE = path.resolve(__dirname, '..', '..', '..', 'ml', 'data', 'winprob', 'flags.jsonl');
+const WINPROB_TAGS = { throw: 'ROUND_THROW', turning_point: 'TURNING_POINT' };
 
 const CRAWL_COST = LIST_CALL_COST;     // token units per list call (see ingestionQueue)
 const MIN_CRAWL_GAP_MS = 20 * 1000;    // at most ~3 list calls/min, leaving budget for real user syncs
@@ -194,12 +197,66 @@ function init() {
     : { seeds: [], frontier: [], crawled: {}, matchSources: {}, lastError: null, lastFetchAt: null };
   candidates = fs.existsSync(INDEX_FILE) ? readJsonLines(INDEX_FILE) : [];
   candidateById = new Map(candidates.map(c => [c.id, c]));
+  loadWinprobFlags();
   if (Object.keys(state.matchSources).length === 0) {
     bootstrapFromStoreCache();
     saveState();
   }
   backfillExtended();
   refreshLabelIndex();
+}
+
+/**
+ * Adds the win-chance model's flags as labeling candidates. Kept out of the index file: rebuilt from flags.jsonl on
+ * every start (ids are stable, so labels keep matching). Name, role, rank and map come from an indexed candidate of
+ * the same player in the same match; flags whose player has none are skipped.
+ */
+function loadWinprobFlags() {
+  if (!fs.existsSync(WINPROB_FLAGS_FILE)) return;
+  const flags = readJsonLines(WINPROB_FLAGS_FILE);
+  const ref = new Map(flags.map(f => [`${f.matchId}|${f.subject_puuid}`, null]));
+  for (const c of candidates) {
+    const k = `${c.matchId}|${c.puuid}`;
+    if (ref.get(k) === null) ref.set(k, c);
+  }
+  for (const f of flags) {
+    const r = ref.get(`${f.matchId}|${f.subject_puuid}`);
+    const tag = WINPROB_TAGS[f.kind];
+    if (!r || !tag) continue;
+    const c = {
+      id: crypto.createHash('sha1').update(`winprob|${f.matchId}|${f.subject_puuid}|${f.kind}|${f.t_ms}`).digest('hex').slice(0, 16),
+      sid: `winprob_${f.kind}_${Math.floor(f.t_ms)}`,
+      matchId: f.matchId, puuid: f.subject_puuid, riotId: r.riotId,
+      bucket: tag, category: 'flagged', tag,
+      role: r.role, side: null, map: r.map, rankBand: r.rankBand, source: r.source, round: f.round,
+      winprob: f
+    };
+    if (candidateById.has(c.id)) continue;
+    candidates.push(c);
+    candidateById.set(c.id, c);
+  }
+}
+
+/** The situation a winprob flag stands for, shaped like a detector situation so the card is built the same way. */
+function winprobSituation(c, m) {
+  const f = c.winprob;
+  const sec = f.t_ms / 1000;
+  const mmss = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+  const pct = x => `${Math.round(x * 100)}%`;
+  const throwFlag = f.kind === 'throw';
+  return {
+    polarity: throwFlag ? 'flaw' : 'positive',
+    agent: (m.all_players || []).find(p => p.puuid === c.puuid)?.character || 'Unknown',
+    elapsed: mmss(sec),
+    elapsedSec: Number(sec.toFixed(1)),
+    clockDisplay: `${mmss(sec)} elapsed (${mmss(Math.max(0, 100 - sec))} on-clock)`,
+    evidence: {
+      'their team, just before': pct(f.team_before),
+      'their team, just after': pct(f.team_after),
+      [throwFlag ? 'their team, best this round' : 'their team, worst this round']: pct(f.team_peak),
+      model: 'win chance D (players alive, time, spike, money, map, positions, zones)'
+    }
+  };
 }
 
 // Bump when any detector or the agent-role table changes: every pooled match is re-indexed once and
@@ -361,8 +418,9 @@ function hydrate(c) {
   const rec = readMatch(c.matchId);
   if (!rec) return null;
   const m = rec.match;
-  const data = getCandidateSituations({ matchData: m, matchId: m.matchId, playerRiotId: c.riotId });
-  const s = data.situations.find(x => x.id === c.sid);
+  const s = c.winprob
+    ? winprobSituation(c, m)
+    : getCandidateSituations({ matchData: m, matchId: m.matchId, playerRiotId: c.riotId }).situations.find(x => x.id === c.sid);
   if (!s) return null;
 
   const roundKills = groupKillsByRound(m.kill_events || []).get(c.round) || [];
@@ -449,7 +507,7 @@ function hydrate(c) {
     polarity: s.polarity,
     map: m.map,
     round: c.round,
-    side: c.side,
+    side: c.side || getSideForRound(subjectTeam, c.round),
     agent: s.agent,
     role: c.role,
     rank_band: c.rankBand,

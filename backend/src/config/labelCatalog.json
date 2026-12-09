@@ -1216,5 +1216,19 @@
   "rule": "Flagged as stayed in spawn or AFK.",
   "theme": "Map control and rotations",
   "detector": false
+ },
+ "ROUND_THROW": {
+  "name": "Round throw",
+  "kind": "flaw",
+  "rule": "Their team was clearly winning (80%+ at some point) and lost. Of their deaths while still ahead, this one cost the most. Was it a mistake, or were they outplayed?",
+  "theme": "Numbers and round state",
+  "detector": true
+ },
+ "TURNING_POINT": {
+  "name": "Turning-point kill",
+  "kind": "good",
+  "rule": "Their team was clearly losing (20% or less at some point) and won. This kill swung the round the most. Was it a smart play, or a free or lucky kill?",
+  "theme": "Numbers and round state",
+  "detector": true
  }
 }

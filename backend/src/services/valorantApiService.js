@@ -34,9 +34,9 @@ exports.fetchPlayerMmr = async (region, name, tag) => {
   }
 };
 
-exports.fetchPlayerMatchesV4 = async (region, name, tag, start = 0, size = 10, platform = 'pc') => {
+exports.fetchPlayerMatchesV4 = async (region, name, tag, start = 0, size = 10, platform = 'pc', mode = null) => {
   try {
-    const url = `${BASE_URL}/valorant/v4/matches/${encodeURIComponent(region)}/${platform}/${encodeURIComponent(name)}/${encodeURIComponent(tag)}?size=${size}&start=${start}`;
+    const url = `${BASE_URL}/valorant/v4/matches/${encodeURIComponent(region)}/${platform}/${encodeURIComponent(name)}/${encodeURIComponent(tag)}?size=${size}&start=${start}${mode ? `&mode=${encodeURIComponent(mode)}` : ''}`;
     const response = await henrikGet(url, 20000);
     return response.data;
   } catch (error) {
@@ -45,9 +45,9 @@ exports.fetchPlayerMatchesV4 = async (region, name, tag, start = 0, size = 10, p
   }
 };
 
-exports.fetchPlayerMatchesByPuuidV4 = async (region, puuid, start = 0, size = 10, platform = 'pc') => {
+exports.fetchPlayerMatchesByPuuidV4 = async (region, puuid, start = 0, size = 10, platform = 'pc', mode = null) => {
   try {
-    const url = `${BASE_URL}/valorant/v4/by-puuid/matches/${encodeURIComponent(region)}/${platform}/${encodeURIComponent(puuid)}?size=${size}&start=${start}`;
+    const url = `${BASE_URL}/valorant/v4/by-puuid/matches/${encodeURIComponent(region)}/${platform}/${encodeURIComponent(puuid)}?size=${size}&start=${start}${mode ? `&mode=${encodeURIComponent(mode)}` : ''}`;
     const response = await henrikGet(url, 20000);
     return response.data;
   } catch (error) {

@@ -24,15 +24,21 @@ PLANTED = SC[:, 1] > 0
 ISOLATED_UNITS = 2000  # no alive teammate within this many world units (a few rooms apart)
 
 
-def base_features():
-    loadout = np.where(ALIVE, np.nan_to_num(S[:, :, 6]), 0)
-    return np.column_stack([ATT_ALIVE, DEF_ALIVE, SC[:, 0] / 1000, PLANTED, SC[:, 2] / 1000,
-                            loadout[:, :5].sum(1), loadout[:, 5:].sum(1), np.eye(MAP.max() + 1)[MAP]])
+# Feature functions take the rows to use and, optionally, an edited copy of those rows' player slots
+# (swings.py flips a victim back to alive to ask "what was the chance just before this kill?").
+def base_features(r=slice(None), s=None):
+    s = S[r] if s is None else s
+    alive, sc = s[:, :, 0] > 0, SC[r]
+    loadout = np.where(alive, np.nan_to_num(s[:, :, 6]), 0)
+    return np.column_stack([alive[:, :5].sum(1), alive[:, 5:].sum(1), sc[:, 0] / 1000, sc[:, 1] > 0, sc[:, 2] / 1000,
+                            loadout[:, :5].sum(1), loadout[:, 5:].sum(1), np.eye(MAP.max() + 1)[MAP[r]]])
 
 
-def position_features():
-    ok = ALIVE & (S[:, :, 1] > 0)
-    p = S[:, :, 2:4]
+def position_features(r=slice(None), s=None):
+    s = S[r] if s is None else s
+    sc = SC[r]
+    ok = (s[:, :, 0] > 0) & (s[:, :, 1] > 0)
+    p = s[:, :, 2:4]
     d = np.linalg.norm(p[:, :, None] - p[:, None], axis=-1)
     d[~(ok[:, :, None] & ok[:, None])] = np.inf
     d[:, np.arange(10), np.arange(10)] = np.inf
@@ -41,8 +47,8 @@ def position_features():
     mate = np.where(same, d, np.inf).min(2)
     enemy = np.where(~same, d, np.inf).min(2)
     isolated = ok & (mate > ISOLATED_UNITS)
-    spike = np.linalg.norm(p - SC[:, None, 3:5], axis=-1)
-    spike = np.where(ok & PLANTED[:, None], spike, np.nan)
+    spike = np.linalg.norm(p - sc[:, None, 3:5], axis=-1)
+    spike = np.where(ok & (sc[:, 1:2] > 0), spike, np.nan)
     with np.errstate(all='ignore'), warnings.catch_warnings():
         warnings.simplefilter('ignore', RuntimeWarning)  # players with no alive teammate give empty means
         return np.column_stack([
@@ -53,17 +59,26 @@ def position_features():
             np.nanmean(spike[:, :5], 1), np.nanmin(spike[:, 5:], 1)])
 
 
-def zone_features():
+def zone_features(r=slice(None), s=None):
+    s = S[r] if s is None else s
     n_zones = int(max(D['zone'].max(), D['plant_zone'].max())) + 1
-    ok = ALIVE & (S[:, :, 1] > 0)
-    counts = [((D['zone'][:, side] == z) & ok[:, side]).sum(1) for side in (slice(0, 5), slice(5, 10)) for z in range(1, n_zones)]
-    return np.column_stack([*counts, np.eye(n_zones)[D['plant_zone']]])
+    ok = (s[:, :, 0] > 0) & (s[:, :, 1] > 0)
+    zone = D['zone'][r]
+    counts = [((zone[:, side] == z) & ok[:, side]).sum(1) for side in (slice(0, 5), slice(5, 10)) for z in range(1, n_zones)]
+    return np.column_stack([*counts, np.eye(n_zones)[D['plant_zone'][r]]])
+
+
+def c_features(r=slice(None), s=None):
+    return np.column_stack([base_features(r, s), position_features(r, s)])
+
+
+def d_features(r=slice(None), s=None):
+    return np.column_stack([c_features(r, s), zone_features(r, s)])
 
 
 def boosted_models():
     """Models C and D; train_transformer.py reports against the same two."""
-    c = np.column_stack([base_features(), position_features()])
-    return {'C +pos': boosted(c), 'D +zones': boosted(np.column_stack([c, zone_features()]))}
+    return {'C +pos': boosted(c_features()), 'D +zones': boosted(d_features())}
 
 
 def table_model():
@@ -74,12 +89,15 @@ def table_model():
     return (wins[key] + 10 * prior) / (n[key] + 10)
 
 
-def boosted(X):
+def fit(X):
     tr, va = SPLIT == 0, SPLIT == 1
     m = xgb.XGBClassifier(n_estimators=3000, learning_rate=0.05, max_depth=6, subsample=0.8, colsample_bytree=0.8,
                           tree_method='hist', early_stopping_rounds=100, eval_metric='logloss')
-    m.fit(X[tr], Y[tr], eval_set=[(X[va], Y[va])], verbose=False)
-    return m.predict_proba(X)[:, 1]
+    return m.fit(X[tr], Y[tr], eval_set=[(X[va], Y[va])], verbose=False)
+
+
+def boosted(X):
+    return fit(X).predict_proba(X)[:, 1]
 
 
 def report(preds):

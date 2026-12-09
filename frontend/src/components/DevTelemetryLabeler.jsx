@@ -47,9 +47,6 @@ const inviteKey = 'valocoach.invite';
 function readStored(key) {
   try { return localStorage.getItem(key) || ''; } catch { return ''; }
 }
-function writeStored(key, value) {
-  try { localStorage.setItem(key, value); } catch { /* private mode: name just isn't remembered */ }
-}
 
 // Every labeler call carries the invite code (the hosted backend rejects calls without it)
 const api = axios.create();
@@ -89,7 +86,7 @@ function Radar({ snapshot, mapName }) {
 
   return (
     <div className="relative aspect-square w-full rounded-xl overflow-hidden bg-black/60 border border-line">
-      <img src={cfg.icon} alt={`${cfg.name} minimap`} onError={() => setFailedSrc(cfg.icon)} className="absolute inset-0 w-full h-full object-contain opacity-70" />
+      <img src={cfg.icon} alt={`${cfg.name} minimap`} fetchPriority="high" onError={() => setFailedSrc(cfg.icon)} className="absolute inset-0 w-full h-full object-contain opacity-70" />
       {failedSrc === cfg.icon && <div className="absolute top-2 left-2 right-2 text-secondary text-amber-300 bg-black/70 rounded px-2 py-1">The {cfg.name} map image didn't load. Positions are still correct; reload to retry.</div>}
       <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
         {kPos && vPos && <line x1={kPos.left} y1={kPos.top} x2={vPos.left} y2={vPos.top} stroke="#f87171" strokeWidth="0.5" strokeDasharray="1.5 1" />}
@@ -116,7 +113,7 @@ function Radar({ snapshot, mapName }) {
               <div className="absolute left-1/2 top-1/2 h-[2px] w-6 origin-left" style={{ transform: `rotate(${angle}deg)`, background: p.isAlly ? '#22d3ee' : '#f43f5e' }} />
             )}
             <div className={`relative w-7 h-7 rounded-full bg-gray-900 ${ring} ${p.isVictim ? 'opacity-50 grayscale' : ''}`}>
-              {icon ? <img src={icon} alt={p.character} className="w-full h-full rounded-full" /> : <span className="text-min grid place-items-center h-full">{(p.character || '?')[0]}</span>}
+              {icon ? <img src={icon} alt={p.character} fetchPriority="low" className="w-full h-full rounded-full" /> : <span className="text-min grid place-items-center h-full">{(p.character || '?')[0]}</span>}
               {p.isVictim && <span className="absolute inset-0 grid place-items-center text-rose-400 text-section font-bold">✕</span>}
             </div>
           </div>
@@ -160,10 +157,8 @@ function SeedForm({ onAdded }) {
 }
 
 export default function DevTelemetryLabeler() {
-  const [rater, setRater] = useState(() => readStored(raterKey));
-  const [nameDraft, setNameDraft] = useState('');
-  const [inviteDraft, setInviteDraft] = useState(() => readStored(inviteKey));
-  const [needInvite, setNeedInvite] = useState(false);
+  // shortcut: one labeler for now, so no name or invite screen; bring it back before friends label on the hosted site
+  const rater = readStored(raterKey) || 'owner';
   const [focus, setFocus] = useState('');
   const [card, setCard] = useState(null);
   const [frame, setFrame] = useState(0);
@@ -185,10 +180,9 @@ export default function DevTelemetryLabeler() {
   const saving = useRef(false);
 
   useEffect(() => {
-    if (!rater) return;
     api.get('/api/dev/catalog').then(r => { setTags(r.data); setTagsError(null); })
       .catch(err => setTagsError(err.response?.status === 404 ? STALE_BACKEND : 'The label list did not load. Is the backend running?'));
-  }, [rater]);
+  }, []);
 
   // LLM second opinions for the round on screen (cached server-side, so revisits cost nothing)
   const cardId = card?.candidate_id;
@@ -205,7 +199,6 @@ export default function DevTelemetryLabeler() {
   }, []);
 
   const loadNext = useCallback(async () => {
-    if (!rater) return;
     setLoading(true);
     setError(null);
     setPicking(false);
@@ -225,8 +218,9 @@ export default function DevTelemetryLabeler() {
         setEmpty(false);
       }
     } catch (err) {
-      if (err.response?.status === 401) setNeedInvite(true);
-      else setError('Could not load a round. Is the backend running?');
+      setError(err.response?.status === 401
+        ? 'This backend needs an invite code (LABELER_INVITE_CODE is set). Unset it to label locally.'
+        : 'Could not load a round. Is the backend running?');
     } finally {
       setLoading(false);
     }
@@ -306,31 +300,6 @@ export default function DevTelemetryLabeler() {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  if (!rater || needInvite) {
-    const start = e => {
-      e.preventDefault();
-      const n = (rater || nameDraft).trim();
-      if (!n) return;
-      writeStored(raterKey, n);
-      writeStored(inviteKey, inviteDraft.trim());
-      setNeedInvite(false);
-      setRater(n);
-      loadNext();
-    };
-    return (
-      <div className="max-w-md mx-auto mt-24 p-6 rounded-2xl bg-panel border border-line text-body space-y-4">
-        <h1 className="text-title font-bold">Round Labeler</h1>
-        <p className="text-fg/85">Enter a name so your labels are counted separately from your friends'.</p>
-        {needInvite && <p className="text-amber-300">That invite code didn't work. Ask the owner for the current one.</p>}
-        <form onSubmit={start} className="space-y-2">
-          {!rater && <input autoFocus value={nameDraft} onChange={e => setNameDraft(e.target.value)} placeholder="Your name" className="w-full bg-ink/70 border border-line rounded-lg px-3 py-2" />}
-          <input value={inviteDraft} onChange={e => setInviteDraft(e.target.value)} placeholder="Invite code (hosted site only)" className="w-full bg-ink/70 border border-line rounded-lg px-3 py-2" />
-          <button className="w-full bg-cyan-500/80 hover:bg-cyan-500 text-black font-semibold rounded-lg px-4 py-2">Start</button>
-        </form>
-      </div>
-    );
-  }
-
   const snap = card?.timeline?.[frame]?.snapshot;
   const tagInfo = card?.detector_tag ? tags[card.detector_tag] : null;
   const ctx = momentContext(card);
@@ -358,7 +327,6 @@ export default function DevTelemetryLabeler() {
           {buckets.map(b => <option key={b} value={b}>{tags[b]?.name || b.toLowerCase()}</option>)}
         </select>
         <button onClick={() => setShowSources(v => !v)} className="flex items-center gap-1.5 bg-line/60 hover:bg-line rounded-lg px-3 py-1.5"><Database className="w-4 h-4" />Sources</button>
-        <button onClick={() => { writeStored(raterKey, ''); setRater(''); }} className="text-muted hover:text-fg">{rater} · switch</button>
       </div>
 
       {showSources && (

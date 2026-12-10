@@ -284,7 +284,37 @@ exports.generateCoachingDebrief = async (region, name, tag, requestedMap = null,
     }
   }
 
+  // Rounds that swung (win-chance model): the player's costliest deaths and biggest swing kills, pinned on the map
+  const { decidingKills } = require('./winChanceService');
+  const { getMatchMeta } = require('./habitAggregator');
+  const { getEventClockDisplay } = require('./situationDetectors');
+  const pct = v => Math.round(v * 100);
+  const swingDeaths = [], swingKills = [];
+  for (const m of spatialMatches) {
+    const deciding = decidingKills(m);
+    const me = (m.all_players || []).find(p => (player.puuid && p.puuid === player.puuid) || `${p.name}#${p.tag}`.toLowerCase() === riotId)?.puuid;
+    if (!deciding.length || !me) continue;
+    const team = getPlayerTeam(m, player.puuid, player.riotId);
+    const base = { ...getMatchMeta(m, player.puuid, player.riotId, team), role: getRoleForMatch(m, player.riotId, player.puuid) || null };
+    for (const d of deciding) {
+      const plantT = ((m.rounds || []).find(r => r.round_num === d.round)?.plant_events || [])[0]?.plant_time_in_round;
+      const at = { ...base, round: d.round, side: getSideForRound(team, d.round), clockTime: getEventClockDisplay(d.t, plantT) };
+      const { before, after, peak } = d.victim_team;
+      if (d.victim_puuid === me && d.kill.victim_death_location?.x != null) {
+        swingDeaths.push({ ...at, x: d.kill.victim_death_location.x, y: d.kill.victim_death_location.y, outcome: 'death',
+          weapon: d.kill.damage_weapon_name || null, team_before: pct(before), team_after: pct(after), team_best: pct(peak) });
+      }
+      const spot = d.killer_puuid === me && (d.kill.player_locations_on_kill || []).find(p => p.player_puuid === me)?.location;
+      if (spot) {
+        swingKills.push({ ...at, x: spot.x, y: spot.y, outcome: 'kill', weapon: d.kill.damage_weapon_name || null,
+          team_before: pct(1 - before), team_after: pct(1 - after), team_worst: pct(1 - peak) });
+      }
+    }
+  }
+
   const spatialData = {
+    swing_deaths: swingDeaths,
+    swing_kills: swingKills,
     active_map: activeMapName,
     requested_map: primaryMap || null,
     requested_map_has_data: targetMapMatches.length > 0,

@@ -685,6 +685,7 @@ function rebuildArchetypeHonest(habits, numMatches) {
 
 module.exports = {
   momentPosition,
+  getMatchMeta,
   aggregateHabits,
   tallyPlayerMatch,
   computeWilsonCI,

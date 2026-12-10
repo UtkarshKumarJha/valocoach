@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
-import { ChevronLeft, ChevronRight, Send, Loader2, RefreshCw, Link2, Check, Target, Skull, Crosshair, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send, Loader2, RefreshCw, Link2, Check, Target, Skull, Crosshair, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import MapStage from './MapStage';
 import { MAP_CONFIG, topSpots } from '../utils/mapUtils';
 import { agentIcon, rankIcon } from '../utils/icons';
@@ -41,6 +41,13 @@ const fmtDate = d => { try { return new Date(d).toLocaleDateString(undefined, { 
 const ago = d => {
   const days = Math.floor((Date.now() - new Date(d)) / 864e5);
   return days < 1 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+};
+// Win-chance moments (backend winChanceService): one per round at most, so counts are rounds
+const SWING = {
+  swing_deaths: { title: 'Costliest deaths', empty: 'Your team never lost a round it led by this much with you dying at the key moment.',
+    sentence: 'Rounds your team was clearly winning (80% or more at some point) and still lost. Your death was the one that cut its chance the most. Some are mistakes, some are the enemy playing well.' },
+  swing_kills: { title: 'Biggest swing kills', empty: 'No comeback round turned on one of your kills yet.',
+    sentence: 'Rounds your team was clearly losing (20% or less at some point) and still won. Your kill was the one that turned it the most.' }
 };
 const TONE_TEXT = { flaw: 'text-warn', positive: 'text-ally' };
 const TONE_BG = { flaw: 'bg-warn', positive: 'bg-ally' };
@@ -235,6 +242,10 @@ function RoundFeed({ points, pickedIdx, onPick, mapName }) {
           </span>
         </div>
         <p className="text-body text-fg">{p.outcome === 'death' ? 'You died here.' : p.outcome === 'kill' ? 'You got a kill from here.' : 'Your position at this moment.'} {p.clockTime}.</p>
+        {p.team_before != null && (
+          <p className="text-body text-fg">Your team's chance to win: <span className="font-semibold tabular-nums">{p.team_before}% → {p.team_after}%</span>
+            <span className="text-muted">{p.team_best != null ? `, after being up to ${p.team_best}% this round` : `, after being down to ${p.team_worst}% this round`}{p.weapon && ` · ${p.weapon}`}</span></p>
+        )}
         <p className="text-secondary text-muted">{fmtDate(p.playedAt)}, {p.agent} on {mapName}{p.score && `, final score ${p.score}`}. Find it in your in-game match history to watch the replay.</p>
       </div>
       <h3 className="text-secondary font-semibold text-fg">{points.length} round{points.length > 1 ? 's' : ''} on {mapName} <span className="font-normal text-muted">· ← → to step</span></h3>
@@ -430,6 +441,7 @@ export default function Dashboard({ data, region, name, tag, sync, onRefresh }) 
   const active = sel?.startsWith('layer:') || (picks && inView(picks)) ? sel : fallback;
   const selHabit = habits.find(h => h.cell === active);
   const layer = active.startsWith('layer:') ? active.slice(6) : null;
+  const swing = SWING[layer]; // a swing layer steps through its rounds like a habit
   const withMap = e => (e.map ? e : { ...e, map: spatial_data?.active_map || '' }); // older servers: no map per point
   const layerAll = kind => (spatial_data?.[kind] || []).filter(e => (role === 'all' || e.role === role) && (side === 'both' || e.side === side));
   const allPoints = (selHabit ? selHabit.moments || [] : layerAll(layer)).map(withMap).filter(e => MAP_CONFIG[e.map.toLowerCase()]);
@@ -437,8 +449,8 @@ export default function Dashboard({ data, region, name, tag, sync, onRefresh }) 
   const mapKey = mapCounts.some(([k]) => k === mapPick) ? mapPick : (mapCounts[0]?.[0] || (spatial_data?.active_map || '').toLowerCase());
   const points = allPoints.filter(e => e.map.toLowerCase() === mapKey);
   const pickedIdx = Math.max(0, Math.min(picked, points.length - 1));
-  const spots = selHabit ? [] : topSpots(points);
-  const tone = selHabit ? (selHabit.polarity === 'flaw' ? 'warn' : 'ally') : layer === 'deaths' ? 'enemy' : 'ally';
+  const spots = selHabit || swing ? [] : topSpots(points);
+  const tone = selHabit ? (selHabit.polarity === 'flaw' ? 'warn' : 'ally') : layer.endsWith('deaths') ? 'enemy' : 'ally';
   const mapName = MAP_CONFIG[mapKey]?.name || 'this map';
 
   const select = key => {
@@ -456,7 +468,7 @@ export default function Dashboard({ data, region, name, tag, sync, onRefresh }) 
   };
 
   // ← → step through the selected habit's rounds (not while typing)
-  const stepCount = selHabit ? points.length : 0;
+  const stepCount = selHabit || swing ? points.length : 0;
   useEffect(() => {
     if (stepCount < 2) return;
     const onKey = e => {
@@ -505,7 +517,7 @@ export default function Dashboard({ data, region, name, tag, sync, onRefresh }) 
           )}
           {/* square map sized so all of it fits on the first screen */}
           <div className="mx-auto w-full max-w-[max(20rem,calc(100svh-21rem))] lg:w-[clamp(20rem,calc(100svh-21rem),42rem)]">
-            <MapStage mapKey={mapKey} points={points} spots={spots} tone={tone} interactive={!!selHabit} picked={pickedIdx} onPick={setPicked} />
+            <MapStage mapKey={mapKey} points={points} spots={spots} tone={tone} interactive={!!(selHabit || swing)} picked={pickedIdx} onPick={setPicked} />
           </div>
         </Tile>
 
@@ -539,6 +551,13 @@ export default function Dashboard({ data, region, name, tag, sync, onRefresh }) 
             <LayerRow label="Where you died" count={layerAll('deaths').length} icon={<Skull className="w-4 h-4 text-enemy" aria-hidden="true" />} on={layer === 'deaths'} onSelect={() => select('layer:deaths')} />
             <LayerRow label="Where you got kills" count={layerAll('kills').length} icon={<Crosshair className="w-4 h-4 text-ally" aria-hidden="true" />} on={layer === 'kills'} onSelect={() => select('layer:kills')} />
           </section>
+          {spatial_data?.swing_deaths && (
+            <section aria-labelledby="g-swings" className="space-y-1.5">
+              <h2 id="g-swings" className="font-display text-section text-fg">Rounds that swung</h2>
+              <LayerRow label={SWING.swing_deaths.title} count={layerAll('swing_deaths').length} icon={<TrendingDown className="w-4 h-4 text-enemy" aria-hidden="true" />} on={layer === 'swing_deaths'} onSelect={() => select('layer:swing_deaths')} />
+              <LayerRow label={SWING.swing_kills.title} count={layerAll('swing_kills').length} icon={<TrendingUp className="w-4 h-4 text-ally" aria-hidden="true" />} on={layer === 'swing_kills'} onSelect={() => select('layer:swing_kills')} />
+            </section>
+          )}
         </Tile>
 
         <Tile className="space-y-5 order-2 xl:order-none">
@@ -562,6 +581,18 @@ export default function Dashboard({ data, region, name, tag, sync, onRefresh }) 
               {points.length > 0
                 ? <RoundFeed points={points} pickedIdx={pickedIdx} onPick={setPicked} mapName={mapName} />
                 : <Empty>No map positions saved for this habit yet.</Empty>}
+            </>
+          ) : swing ? (
+            <>
+              <div>
+                <span className="text-min font-semibold uppercase tracking-wider border border-line text-muted rounded px-2 py-0.5">Rounds that swung</span>
+                <h2 className="mt-2 font-display text-title text-fg">{swing.title}</h2>
+                <p className="mt-2 text-body text-fg/85 max-w-prose">{swing.sentence}</p>
+              </div>
+              {points.length > 0
+                ? <RoundFeed points={points} pickedIdx={pickedIdx} onPick={setPicked} mapName={mapName} />
+                : <Empty>None in this view. {swing.empty}</Empty>}
+              <p className="text-min text-muted">Win chance comes from a model trained on thousands of ranked rounds. It reads players alive, round time, the spike, loadouts and where everyone stood at each kill. It can't see utility or aim, so watch the replay before deciding what happened.</p>
             </>
           ) : (
             <>

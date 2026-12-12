@@ -6,7 +6,10 @@ masked out, so
 baseline.py and has to beat C and D there to earn a place in the report.
 
 Run (CPU or GPU):  ml/.venv/bin/python ml/winprob/train_transformer.py [--epochs 30] [--seed 0] [--device cuda:0]
-On 4 GPUs, run seeds 0-3 at once (one per --device) to see how much of the gain is luck.
+                  [--d 64 --layers 3 --heads 4] [--tag name] [--no-baselines]
+On a GPU the whole dataset sits in GPU memory (about 1.2 GB) and training runs in float16 (T4 tensor cores).
+The run's test-split chances go to transformer_<tag>_test.npy so runs can be compared without retraining.
+One T4: ml/winprob/gpu/run_t4.sh runs the whole sweep.
 """
 import argparse
 import json
@@ -73,7 +76,8 @@ class WinChance(nn.Module):
 @torch.no_grad()
 def predict(model, data, idx, device, bs=8192):
     model.eval()
-    out = [torch.sigmoid(model(*(t[idx[i:i + bs]].to(device) for t in data[:8]))).cpu() for i in range(0, len(idx), bs)]
+    idx = torch.as_tensor(idx, device=data[0].device)
+    out = [torch.sigmoid(model(*(t[idx[i:i + bs]].to(device) for t in data[:8])).float()).cpu() for i in range(0, len(idx), bs)]
     return torch.cat(out).numpy()
 
 
@@ -83,14 +87,27 @@ def main():
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
     ap.add_argument('--limit', type=int, default=0, help='train on only this many rows (smoke test)')
+    ap.add_argument('--d', type=int, default=64)
+    ap.add_argument('--layers', type=int, default=3)
+    ap.add_argument('--heads', type=int, default=4)
+    ap.add_argument('--tag', default=None, help='output name; default seed<N>')
+    ap.add_argument('--no-baselines', action='store_true', help='skip refitting C and D for the report (minutes of CPU)')
     args = ap.parse_args()
+    tag = args.tag or f'seed{args.seed}'
+    gpu = args.device.startswith('cuda')
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
     *data, norm = tensors()
+    if gpu:
+        data = [t.to(args.device) for t in data]
     tr, va = np.flatnonzero(B.SPLIT == 0), np.flatnonzero(B.SPLIT == 1)
     if args.limit:
         tr = np.random.permutation(tr)[:args.limit]
-    model = WinChance(len(VOCAB['agents']), len(VOCAB['maps']), len(VOCAB['areas']), len(VOCAB['zones'])).to(args.device)
+    model = WinChance(len(VOCAB['agents']), len(VOCAB['maps']), len(VOCAB['areas']), len(VOCAB['zones']),
+                      d=args.d, layers=args.layers, heads=args.heads).to(args.device)
+    print(f'{tag}: d={args.d} layers={args.layers} heads={args.heads}, {sum(p.numel() for p in model.parameters()):,} weights, '
+          f'{len(tr):,} training rows on {args.device}', flush=True)
+    scaler = torch.amp.GradScaler('cuda', enabled=gpu)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=0.01)
     bs = 1024
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, 1e-3, total_steps=args.epochs * math.ceil(len(tr) / bs))
@@ -98,14 +115,16 @@ def main():
     best, best_state, patience = math.inf, None, 0
     for ep in range(args.epochs):
         model.train()
-        t0, perm = time.time(), torch.from_numpy(np.random.permutation(tr))
+        t0, perm = time.time(), torch.from_numpy(np.random.permutation(tr)).to(data[0].device)
         for i in range(0, len(perm), bs):
             b = perm[i:i + bs]
             *x, y = (t[b].to(args.device) for t in data)
-            loss = loss_fn(model(*x), y)
+            with torch.autocast('cuda', dtype=torch.float16, enabled=gpu):
+                loss = loss_fn(model(*x).float(), y)
             opt.zero_grad()
-            loss.backward()
-            opt.step()
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
             sched.step()
         p = np.clip(predict(model, data, va, args.device), 1e-6, 1 - 1e-6)
         yv = B.Y[va]
@@ -117,11 +136,13 @@ def main():
         elif (patience := patience + 1) >= 4:
             break
     model.load_state_dict(best_state)
-    torch.save({'state': best_state, 'norm': norm, 'vocab': {k: VOCAB[k] for k in ('maps', 'agents', 'areas', 'zones')}, 'seed': args.seed},
-               OUT / f'transformer_seed{args.seed}.pt')
+    torch.save({'state': best_state, 'norm': norm, 'vocab': {k: VOCAB[k] for k in ('maps', 'agents', 'areas', 'zones')},
+                'seed': args.seed, 'size': {'d': args.d, 'layers': args.layers, 'heads': args.heads}},
+               OUT / f'transformer_{tag}.pt')
     p = np.zeros(len(B.Y))
     p[B.SPLIT == 2] = predict(model, data, np.flatnonzero(B.SPLIT == 2), args.device)
-    B.report({**B.boosted_models(), 'transformer': p})
+    np.save(OUT / f'transformer_{tag}_test.npy', p[B.SPLIT == 2])
+    B.report({**({} if args.no_baselines else B.boosted_models()), 'transformer': p})
 
 
 if __name__ == '__main__':
